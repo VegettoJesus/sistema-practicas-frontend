@@ -15,11 +15,14 @@ Panel administrativo para la gestión de prácticas pre-profesionales. Permite a
 
 - Node.js 20 o superior
 - npm 10 o superior
-- Backend corriendo en `http://localhost:8080` (Spring Boot)
+- Backend corriendo en Spring Boot
 
 ## Cómo correr el proyecto
 
-### Clonar el repositorio
+### Clonar el repositorio backend 
+
+https://github.com/VegettoJesus/sistema-practicas-backend.git
+
 =======
 # SistemaPracticasFrontend
 
