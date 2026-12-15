@@ -1,0 +1,254 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/practitioners" class="back-link">
+      <i class="bi bi-arrow-left"></i> Atrás
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Practicante' : 'Nuevo Practicante' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode
+          ? 'Actualizar la información del profesional'
+          : 'Registra a un nuevo pasante y asígnale un supervisor.' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+  <div class="loading-state">
+    <div class="spinner"></div>
+    <p>Cargando...</p>
+  </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-person-badge"></i>
+          <h3>Cuenta de usuario</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Usuario <span class="required">*</span></label>
+            <select formControlName="usuarioId" class="form-input">
+              <option value="">Seleccione un practicante registrado...</option>
+              @for (u of users(); track u.id) {
+                <option [ngValue]="u.id">
+                  {{ u.nombre }} {{ u.apellido }} — {{ u.email }}
+                </option>
+              }
+            </select>
+            @if (hasError('usuarioId')) {
+              <small class="error-text">Se requiere usuario.</small>
+            }
+            @if (users().length === 0) {
+              <small class="hint-text">
+                No hay usuarios disponibles para asignar como practicante.
+                Verifica en <strong>Usuarios</strong> que existan cuentas con rol PRACTICANTE
+                que <strong>aún no estén registradas</strong> como practicantes.
+              </small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-mortarboard"></i>
+          <h3>Información académica</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Código de Alumno</label>
+            <input type="text" formControlName="codigoAlumno" 
+                   class="form-input readonly-input" />
+            @if (!isEditMode) {
+              <small class="hint-text">Se generará automáticamente al guardar.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Tipo de Práctica <span class="required">*</span></label>
+            <select formControlName="tipoPractica" class="form-input">
+              @for (type of practiceTypes; track type.value) {
+                <option [ngValue]="type.value">{{ type.label }}</option>
+              }
+            </select>
+            @if (hasError('tipoPractica')) {
+              <small class="error-text">Selecciona un tipo de práctica.</small>
+            }
+          </div>
+          <div class="form-field full">
+            <label>Tipo de institución <span class="required">*</span></label>
+            <div class="institution-toggle">
+              <label class="toggle-option"
+                    [class.active]="institutionType() === 'UNIVERSITY'">
+                <input type="radio"
+                      formControlName="institutionType"
+                      value="UNIVERSITY" />
+                <i class="bi bi-building"></i>
+                <span>Universidad</span>
+              </label>
+              <label class="toggle-option"
+                    [class.active]="institutionType() === 'INSTITUTE'">
+                <input type="radio"
+                      formControlName="institutionType"
+                      value="INSTITUTE" />
+                <i class="bi bi-building-gear"></i>
+                <span>Instituto</span>
+              </label>
+            </div>
+          </div>
+
+          @if (institutionType() === 'UNIVERSITY') {
+            <div class="form-field">
+              <label>Universidad</label>
+              <select formControlName="universidadId" class="form-input">
+                <option [ngValue]="null">— Selecciona —</option>
+                @for (u of universities(); track u.id) {
+                  <option [ngValue]="u.id">{{ u.nombre }}</option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="form-field">
+              <label>Instituto</label>
+              <select formControlName="institutoId" class="form-input">
+                <option [ngValue]="null">— Selecciona —</option>
+                @for (i of institutes(); track i.id) {
+                  <option [ngValue]="i.id">{{ i.nombre }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="form-field">
+            <label>Carrera</label>
+            <select formControlName="carreraId" class="form-input">
+              <option [ngValue]="null">— Selecciona —</option>
+              @for (c of careers(); track c.id) {
+                <option [ngValue]="c.id">{{ c.nombre }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Código universitario</label>
+            <input type="text" formControlName="codigoUniversitario"
+                   class="form-input" placeholder="e.g. 20240123" />
+          </div>
+
+          <div class="form-field">
+            <label>Ciclo</label>
+            <input type="text" formControlName="ciclo"
+                   class="form-input" placeholder="e.g. X" />
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-diagram-3"></i>
+          <h3>Asignación</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Supervisor</label>
+            <select formControlName="supervisorId" class="form-input">
+              <option [ngValue]="null">— Selecciona —</option>
+              @for (s of supervisors(); track s.id) {
+                <option [ngValue]="s.id">
+                  {{ s.nombre }} {{ s.apellido }} · {{ userRolesLabel(s) }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar-range"></i>
+          <h3>Periodo de prácticas</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Fecha de inicio</label>
+            <input type="date" formControlName="fechaInicio" class="form-input" />
+          </div>
+          <div class="form-field">
+            <label>Fecha de finalización</label>
+            <input type="date" formControlName="fechaFin" class="form-input" />
+          </div>
+          <div class="form-field">
+            <label>Estado</label>
+            <select formControlName="estado" class="form-input">
+              @for (s of statuses; track s) {
+                <option [ngValue]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Frecuencia de evaluación</label>
+            <select formControlName="periodicidadEvaluacion" class="form-input">
+              <option [ngValue]="null">— Selecciona —</option>
+              @for (f of frequencies; track f) {
+                <option [ngValue]="f">{{ f }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-telephone"></i>
+          <h3>Contacto de emergencia</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Nombre completo</label>
+            <input type="text" formControlName="contactoEmergenciaNombre"
+                   class="form-input" placeholder="Jane Doe" />
+          </div>
+          <div class="form-field">
+            <label>Teléfono</label>
+            <input type="tel" formControlName="contactoEmergenciaTelefono"
+                   class="form-input" placeholder="+51 999 888 777" />
+          </div>
+          <div class="form-field">
+            <label>Parentesco</label>
+            <input type="text" formControlName="contactoEmergenciaParentesco"
+                   class="form-input" placeholder="Madre, padre, hermano/a..." />
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+            [disabled]="saving() || form.invalid">
+            @if (saving()) {
+              <span class="spinner-sm"></span> Guardando...
+            } @else {
+              <i class="bi bi-check2"></i>
+              {{ isEditMode ? 'Guardar cambios' : 'Crear practicante' }}
+            }
+        </button>
+      </div>
+    </form>
+  }
+</div>

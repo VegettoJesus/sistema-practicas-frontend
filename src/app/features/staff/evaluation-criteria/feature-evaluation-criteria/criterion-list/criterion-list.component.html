@@ -1,0 +1,123 @@
+<div class="criteria-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Criterios de Evaluación</h1>
+      <p class="page-subtitle">
+        Define los criterios y pesos por área
+        <span class="badge-count">{{ store.criteria().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/evaluation-criteria/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i> Nuevo Criterio
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar por nombre o área..."
+             [value]="store.search()" (input)="onSearch($event)" />
+    </div>
+    <select class="filter-select" [value]="store.areaFilter()" (change)="onAreaChange($event)">
+      <option value="ALL">Todas las áreas</option>
+      <option value="GLOBAL">🌐 Solo globales</option>
+      @for (a of store.areas(); track a.id) {
+        <option [value]="a.id">{{ a.name }}</option>
+      }
+    </select>
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="ACTIVE">Activos</option>
+      <option value="INACTIVE">Inactivos</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-list-check"></i>
+      <h3>No se encontraron criterios</h3>
+      <p>Comienza creando el primer criterio de evaluación.</p>
+      <a routerLink="/staff/evaluation-criteria/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Nuevo Criterio
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="criteria-table">
+        <thead>
+          <tr>
+            <th>Criterio</th>
+            <th>Área</th>
+            <th>Peso</th>
+            <th>Jerarquía</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of paginated(); track c.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="criterion-icon">
+                    <i class="bi bi-check2-square"></i>
+                  </div>
+                  <div>
+                    <div class="user-name">{{ c.name }}</div>
+                    @if (c.description) {
+                      <div class="user-code">{{ c.description }}</div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td><app-criterion-area-badge [areaName]="c.areaName" /></td>
+              <td><app-criterion-weight-badge [weight]="c.weight" /></td>
+              <td><app-criterion-hierarchy-badge [parentName]="c.parentName" /></td>
+              <td><app-criterion-status-pill [active]="c.active" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/evaluation-criteria', c.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  @if (c.active) {
+                    <button class="action-btn danger" (click)="remove(c)" title="Deshabilitar">
+                      <i class="bi bi-slash-circle"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

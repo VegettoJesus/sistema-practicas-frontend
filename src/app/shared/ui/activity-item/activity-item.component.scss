@@ -1,0 +1,25 @@
+.activity-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  transition: background-color .2s ease;
+
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(99, 102, 241, 0.03); }
+
+  &__icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(92,107,246,.15));
+    color: #0d6efd; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: transform .25s ease;
+    i { font-size: 1rem; }
+  }
+  &:hover &__icon { transform: scale(1.08); }
+
+  &__content { flex-grow: 1; min-width: 0; }
+  &__title {
+    margin: 0; font-size: .85rem; line-height: 1.5; color: #0f172a;
+  }
+  &__desc  { color: #64748b; font-weight: 400; }
+  &__time  { font-size: .72rem; color: #64748b; font-weight: 500; }
+}

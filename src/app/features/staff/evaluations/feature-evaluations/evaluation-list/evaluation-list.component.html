@@ -1,0 +1,118 @@
+<div class="evaluations-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Evaluaciones</h1>
+      <p class="page-subtitle">
+        Gestiona las evaluaciones de los practicantes
+        <span class="badge-count">{{ store.evaluations().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/evaluations/new" class="btn-primary-modern">
+      <i class="bi bi-clipboard-plus"></i> Nueva Evaluación
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar por practicante, evaluador o período..."
+             [value]="store.search()" (input)="onSearch($event)" />
+    </div>
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      @for (s of statuses; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-clipboard"></i>
+      <h3>No se encontraron evaluaciones</h3>
+      <p>Crea la primera evaluación para un practicante.</p>
+      <a routerLink="/staff/evaluations/new" class="btn-primary-modern">
+        <i class="bi bi-clipboard-plus"></i> Nueva Evaluación
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="evaluations-table">
+        <thead>
+          <tr>
+            <th>Practicante</th>
+            <th>Evaluador</th>
+            <th>Período</th>
+            <th>Notas</th>
+            <th>Promedio</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of paginated(); track e.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar">{{ (e.practitionerName ?? '?')[0] }}</div>
+                  <div class="user-name">{{ e.practitionerName ?? '—' }}</div>
+                </div>
+              </td>
+              <td>{{ e.evaluatorName ?? '—' }}</td>
+              <td>{{ e.periodName ?? '—' }}</td>
+              <td><app-evaluation-notes-count [count]="e.notesCount" /></td>
+              <td><app-evaluation-average-badge [average]="e.average" /></td>
+              <td><app-evaluation-status-pill [status]="e.status" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/evaluations', e.id]"
+                     class="action-btn" title="Ver detalle">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  @if (e.status === 'BORRADOR' && e.periodActive !== false) {
+                    <a [routerLink]="['/staff/evaluations', e.id, 'edit']"
+                       class="action-btn" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </a>
+                  }
+                  @if (e.periodActive !== false) {
+                    <button class="action-btn danger" (click)="remove(e)" title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

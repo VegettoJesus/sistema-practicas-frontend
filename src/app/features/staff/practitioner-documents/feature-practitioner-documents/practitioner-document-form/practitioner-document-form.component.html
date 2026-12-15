@@ -1,0 +1,210 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/staff/practitioner-documents" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Documento' : 'Subir Documento' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode
+          ? 'Actualiza el estado o reemplaza el archivo del documento'
+          : 'Sube un archivo PDF y asócialo a un practicante' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-person-badge"></i>
+          <h3>Asignación</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Practicante <span class="required">*</span></label>
+            <select formControlName="practitionerId" class="form-input">
+              <option value="">Seleccione un practicante...</option>
+              @for (p of practitioners(); track p.id) {
+                <option [ngValue]="p.id">{{ practitionerLabel(p) }}</option>
+              }
+            </select>
+            @if (hasError('practitionerId')) {
+              <small class="error-text">Selecciona un practicante.</small>
+            }
+            @if (isEditMode) {
+              <small class="hint-text">El practicante no se puede cambiar una vez creado.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Tipo de documento <span class="required">*</span></label>
+            <select formControlName="documentTypeId" class="form-input">
+              <option value="">Seleccione un tipo...</option>
+              @for (t of documentTypes(); track t.id) {
+                <option [ngValue]="t.id">
+                  {{ t.name }}@if (t.mandatory) { · Obligatorio }
+                </option>
+              }
+            </select>
+            @if (hasError('documentTypeId')) {
+              <small class="error-text">Selecciona un tipo de documento.</small>
+            }
+            @if (isEditMode) {
+              <small class="hint-text">El tipo de documento no se puede cambiar una vez creado.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+        <section class="form-section">
+        <div class="section-header">
+            <i class="bi bi-file-earmark-pdf"></i>
+            <h3>Archivo PDF</h3>
+        </div>
+
+        @if (isEditMode && existingFileUrl() && !selectedFile()) {
+            <div class="existing-file">
+            <div class="existing-file-icon">
+                <i class="bi bi-file-earmark-pdf-fill"></i>
+            </div>
+            <div class="existing-file-info">
+                <div class="existing-file-name">{{ existingFileName() }}</div>
+                <div class="existing-file-label">Archivo actual</div>
+            </div>
+            <a [href]="existingFileUrl()" target="_blank" rel="noopener"
+                class="existing-file-action">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Ver
+            </a>
+            </div>
+        }
+
+        @if (!selectedFile()) {
+            <label
+            class="file-dropzone"
+            [class.is-dragging]="isDragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onFileDropped($event)">
+            <input
+                type="file"
+                accept="application/pdf,.pdf"
+                (change)="onFileSelected($event)"
+                hidden />
+            <div class="dropzone-icon">
+                <i class="bi bi-cloud-arrow-up"></i>
+            </div>
+            <div class="dropzone-title">
+                {{ isEditMode ? 'Reemplazar archivo (opcional)' : 'Arrastra tu PDF aquí' }}
+            </div>
+            <div class="dropzone-subtitle">o haz clic para seleccionar</div>
+            <div class="dropzone-hint">
+                Solo PDF · Máx. {{ maxFileSizeMb }} MB
+            </div>
+            </label>
+        } @else {
+            <div class="selected-file">
+            <div class="selected-file-icon">
+                <i class="bi bi-file-earmark-pdf-fill"></i>
+            </div>
+            <div class="selected-file-info">
+                <div class="selected-file-name">{{ selectedFile()?.name }}</div>
+                <div class="selected-file-size">
+                {{ formatSize(selectedFile()?.size ?? 0) }} · Listo para subir
+                </div>
+            </div>
+            <button type="button" class="selected-file-remove"
+                    (click)="clearFile()" title="Quitar archivo">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            </div>
+
+            <div class="filename-suggestion">
+            <div class="filename-suggestion-header">
+                <label for="fileName" class="filename-label">
+                <i class="bi bi-tag-fill"></i>
+                Nombre que se guardará
+                </label>
+                <button type="button" class="filename-regenerate"
+                        (click)="regenerateName()"
+                        [disabled]="fileNameEdited() && !fileName()"
+                        title="Regenerar nombre sugerido">
+                <i class="bi bi-arrow-clockwise"></i> Regenerar
+                </button>
+            </div>
+            <input
+                id="fileName"
+                type="text"
+                class="form-input"
+                [value]="fileName()"
+                (input)="onFileNameChange($event)"
+                placeholder="nombre-del-archivo.pdf" />
+            <small class="hint-text" style="display:block; margin-top:6px;">
+                <i class="bi bi-magic me-1"></i>
+                Sugerido automáticamente: tipo + practicante + fecha. Puedes editarlo.
+            </small>
+            </div>
+        }
+
+        @if (fileError()) {
+            <div class="file-error">
+            <i class="bi bi-exclamation-circle"></i>
+            {{ fileError() }}
+            </div>
+        }
+
+        <small class="hint-text" style="display:block; margin-top: 12px;">
+            <i class="bi bi-info-circle me-1"></i>
+            Solo se permiten archivos PDF. El nombre final se usará para identificar el documento.
+        </small>
+        </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-toggle-on"></i>
+          <h3>Estado</h3>
+        </div>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Documento activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, no se considerará válido para el practicante.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Subiendo...
+          } @else {
+            <i class="bi bi-cloud-arrow-up"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Subir Documento' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

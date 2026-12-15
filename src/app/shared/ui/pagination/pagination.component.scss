@@ -1,0 +1,121 @@
+$primary: #6390f1;
+$dark: #0f172a;
+$muted: #64748b;
+$border-soft: rgba(15, 23, 42, 0.08);
+
+:host {
+  display: block;
+  margin-top: 20px;
+}
+
+.pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #fff;
+  border: 1px solid $border-soft;
+  border-radius: 16px;
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 0.85rem;
+  color: $muted;
+}
+
+.pagination-info {
+  strong { color: $dark; font-weight: 700; }
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: $muted;
+  }
+
+  select {
+    padding: 6px 28px 6px 10px;
+    border-radius: 10px;
+    border: 1px solid $border-soft;
+    background: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $dark;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+  }
+}
+
+.page-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid $border-soft;
+  background: #fff;
+  color: $dark;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+
+  i { font-size: 0.7rem; }
+
+  &:hover:not(:disabled):not(.active) {
+    background: rgba(99, 102, 241, 0.06);
+    border-color: rgba(99, 102, 241, 0.25);
+    color: $primary;
+  }
+
+  &.active {
+    background: linear-gradient(135deg, #63a5f1 0%, #5cacf6 100%);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.page-ellipsis {
+  min-width: 34px;
+  text-align: center;
+  color: $muted;
+  font-weight: 600;
+  user-select: none;
+}
+
+@media (max-width: 640px) {
+  .pagination-bar { flex-direction: column; align-items: stretch; }
+  .pagination-controls { justify-content: space-between; }
+  .page-size label { display: none; }
+}

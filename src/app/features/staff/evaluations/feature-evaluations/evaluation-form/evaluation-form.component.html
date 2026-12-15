@@ -1,0 +1,98 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/staff/evaluations" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Evaluación' : 'Nueva Evaluación' }}
+    </h1>
+    <p class="page-subtitle">
+      @if (!isEditMode) {
+        Al crear la evaluación podrás calificar los criterios en la siguiente pantalla.
+      }
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state"><div class="spinner"></div><p>Cargando...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-clipboard-check"></i>
+          <h3>Datos de la evaluación</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Practicante <span class="required">*</span></label>
+            <select formControlName="practitionerId" class="form-input">
+              <option value="">Seleccione un practicante...</option>
+              @for (p of practitioners(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nombreCompleto ?? p.id }}</option>
+              }
+            </select>
+            @if (isEditMode) {
+              <small class="hint-text">El practicante no se puede cambiar.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Período <span class="required">*</span></label>
+            <select formControlName="periodId" class="form-input"
+                    [disabled]="!form.controls.practitionerId.value">
+                <option value="">
+                @if (!form.controls.practitionerId.value) {
+                    Primero selecciona un practicante...
+                } @else if (periods().length === 0) {
+                    Este practicante no tiene períodos asignados
+                } @else {
+                    Seleccione un período...
+                }
+                </option>
+                @for (p of periods(); track p.id) {
+                <option [ngValue]="p.id">
+                    {{ p.name }}@if (!p.active) { (inactivo) }
+                </option>
+                }
+            </select>
+            @if (isEditMode) {
+                <small class="hint-text">El período no se puede cambiar.</small>
+            } @else if (form.controls.practitionerId.value && periods().length === 0) {
+                <small class="hint-text">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Ve a <strong>Períodos → Practicantes</strong> para asignarlo primero.
+                </small>
+            }
+            </div>
+
+          <div class="form-field full">
+            <label>Comentario</label>
+            <textarea formControlName="comment" class="form-input" rows="3"
+                      placeholder="Observaciones generales de la evaluación..."></textarea>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) { <span class="spinner-sm"></span> Guardando... }
+          @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar cambios' : 'Crear y calificar' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

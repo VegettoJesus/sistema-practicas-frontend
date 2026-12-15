@@ -1,0 +1,31 @@
+<div class="container d-flex justify-content-center align-items-center vh-100 bg-light">
+  <div class="card shadow-lg border-0" style="width: 400px;">
+    <div class="card-body p-5">
+      <div class="text-center mb-4">
+        <i class="bi bi-mortarboard text-success" style="font-size: 3rem;"></i>
+        <h3 class="fw-bold mt-2">Portal Practicante</h3>
+        <p class="text-muted">Gestión de Prácticas</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Correo Electrónico</label>
+          <input type="email" class="form-control" formControlName="email" placeholder="practicante@correo.com">
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Contraseña</label>
+          <input type="password" class="form-control" formControlName="password" placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-success w-100 fw-bold" [disabled]="loginForm.invalid">
+          Iniciar Sesión
+        </button>
+      </form>
+
+      <div class="text-center mt-4">
+        <a routerLink="/auth/login" class="text-decoration-none text-secondary">
+          ¿Eres Staff? Ingresa aquí
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

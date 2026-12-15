@@ -1,0 +1,154 @@
+@if (state(); as dialog) {
+  <div class="dialog-backdrop" (click)="onBackdropClick($event)">
+    <div class="dialog-card" (click)="$event.stopPropagation()">
+
+      <header class="dialog-header">
+        <h2>
+          {{ dialog.existing ? 'Justificación' : 'Nueva Justificación' }}
+        </h2>
+        <button class="dialog-close" (click)="dialogService.close()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="dialog-info">
+        <span><strong>Practicante:</strong> {{ dialog.practitionerName }}</span>
+        <span><strong>Fecha:</strong> {{ dialog.attendanceDate }}</span>
+      </div>
+
+      @if (dialog.existing; as j) {
+        <div class="dialog-body">
+          <div class="status-banner status-{{ statusColor(j.status) }}">
+            <i class="bi"
+               [class.bi-hourglass-split]="j.status === 'PENDIENTE'"
+               [class.bi-check-circle-fill]="j.status === 'APROBADA'"
+               [class.bi-x-circle-fill]="j.status === 'RECHAZADA'"></i>
+            <span>Estado: <strong>{{ statusLabel(j.status) }}</strong></span>
+          </div>
+
+          <div class="info-block">
+            <div class="info-row"><strong>Tipo:</strong> {{ typeLabel(j.type) }}</div>
+            <div class="info-row"><strong>Descripción:</strong> {{ j.description }}</div>
+            @if (j.rejectionReason) {
+              <div class="info-row"><strong>Motivo rechazo:</strong> {{ j.rejectionReason }}</div>
+            }
+            @if (j.approvedByName) {
+              <div class="info-row"><strong>Aprobador:</strong> {{ j.approvedByName }}</div>
+            }
+          </div>
+
+          @if (j.fileUrl) {
+            <div class="file-link">
+              <i class="bi bi-file-earmark-pdf-fill"></i>
+              <a [href]="j.fileUrl" target="_blank" rel="noopener">
+                Ver PDF adjunto <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+            </div>
+          }
+
+          @if (j.status === 'PENDIENTE') {
+            <div class="dialog-actions">
+              <button type="button" class="btn-danger-modern" (click)="reject()"
+                      [disabled]="approving()">
+                <i class="bi bi-x-lg"></i> Rechazar
+              </button>
+              <button type="button" class="btn-primary-modern" (click)="approve()"
+                      [disabled]="approving()">
+                @if (approving()) {
+                  <span class="spinner-sm"></span> Procesando...
+                } @else {
+                  <i class="bi bi-check-lg"></i> Aprobar
+                }
+              </button>
+            </div>
+          } @else {
+            <div class="dialog-actions">
+              <button type="button" class="btn-secondary-modern" (click)="removeExisting()">
+                <i class="bi bi-trash"></i> Eliminar
+              </button>
+              <button type="button" class="btn-secondary-modern" (click)="dialogService.close()">
+                Cerrar
+              </button>
+            </div>
+          }
+        </div>
+      }
+
+      @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" class="dialog-body">
+
+          <div class="form-grid">
+            <div class="form-field full">
+              <label>Tipo <span class="required">*</span></label>
+              <select formControlName="type" class="form-input">
+                @for (t of types; track t.value) {
+                  <option [ngValue]="t.value">{{ t.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-field full">
+              <label>Descripción <span class="required">*</span></label>
+              <textarea formControlName="description" class="form-input" rows="3"
+                        placeholder="Explica brevemente el motivo..."></textarea>
+            </div>
+
+            <div class="form-field full">
+              <label>Archivo PDF (opcional)</label>
+
+              @if (!selectedFile()) {
+                <label class="file-dropzone"
+                       [class.is-dragging]="isDragging()"
+                       (dragover)="onDragOver($event)"
+                       (dragleave)="onDragLeave($event)"
+                       (drop)="onFileDropped($event)">
+                  <input type="file" accept="application/pdf,.pdf"
+                         (change)="onFileSelected($event)" hidden />
+                  <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
+                  <span class="dropzone-title">Arrastra tu PDF aquí o haz clic</span>
+                  <span class="dropzone-hint">Solo PDF · Máx. {{ maxFileMb }} MB</span>
+                </label>
+              } @else {
+                <div class="selected-file">
+                  <i class="bi bi-file-earmark-pdf-fill"></i>
+                  <div class="file-info">
+                    <div class="file-name">{{ selectedFile()?.name }}</div>
+                    <div class="file-size">{{ formatSize(selectedFile()?.size ?? 0) }}</div>
+                  </div>
+                  <button type="button" class="file-remove" (click)="clearFile()">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              }
+
+              @if (fileError()) {
+                <small class="error-text">{{ fileError() }}</small>
+              }
+            </div>
+          </div>
+
+          @if (errorMessage()) {
+            <div class="alert-error">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ errorMessage() }}
+            </div>
+          }
+
+          <div class="dialog-actions">
+            <button type="button" class="btn-secondary-modern" (click)="dialogService.close()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary-modern"
+                    [disabled]="saving() || form.invalid">
+              @if (saving()) {
+                <span class="spinner-sm"></span> Guardando...
+              } @else {
+                <i class="bi bi-check2"></i> Crear justificación
+              }
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+}

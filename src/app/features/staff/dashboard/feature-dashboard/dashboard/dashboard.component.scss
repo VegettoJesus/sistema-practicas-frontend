@@ -1,0 +1,90 @@
+$primary: #0d6efd;
+$primary-dark: #0b2255;
+$dark: #0f172a;
+$muted: #64748b;
+
+.dashboard {
+  padding: 24px;
+  color: $dark;
+
+  &__header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 16px; margin-bottom: 24px;
+  }
+
+  &__title {
+    font-size: 1.75rem; font-weight: 800;
+    letter-spacing: -.03em; margin: 0;
+  }
+
+  &__subtitle {
+    color: $muted; font-size: .875rem; font-weight: 500;
+    margin: 4px 0 0; display: flex; align-items: center; gap: 6px;
+  }
+  &__subtitle-name   { color: $primary; font-weight: 700; }
+  &__subtitle-period { color: $dark; font-weight: 600; }
+
+  &__loading {
+    font-size: .8rem; color: $muted;
+    display: inline-flex; align-items: center; gap: 6px;
+
+    .spin { animation: spin 1s linear infinite; }
+  }
+
+  &__error {
+    background: rgba(239, 68, 68, .12);
+    color: #ef4444;
+    padding: 12px 16px; border-radius: 12px;
+    margin-bottom: 20px; font-size: .85rem; font-weight: 600;
+  }
+
+  &__empty { color: $muted; font-size: .85rem; margin: 0; }
+
+  &__kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  &__bottom {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  &__holidays { margin-bottom: 24px; }
+
+  @media (max-width: 991.98px) {
+    padding: 16px;
+
+    &__bottom { grid-template-columns: 1fr; }
+  }
+}
+
+.activity-list {
+  list-style: none; padding: 0; margin: 0;
+
+  &__empty { color: $muted; font-size: .85rem; text-align: center; padding: 20px 0; }
+}
+
+.holiday-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(15, 23, 42, .06);
+
+  &:last-child { border-bottom: none; }
+
+  &__date {
+    font-size: .75rem; font-weight: 700;
+    color: $primary;
+    background: rgba(13, 110, 253, .12);
+    padding: 4px 10px; border-radius: 8px;
+    display: inline-flex; align-items: center; gap: 4px;
+    white-space: nowrap;
+  }
+  &__name { font-size: .85rem; font-weight: 600; color: $dark; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }

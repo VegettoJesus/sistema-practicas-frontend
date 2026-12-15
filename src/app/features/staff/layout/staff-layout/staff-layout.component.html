@@ -1,0 +1,21 @@
+<div class="dashboard-wrapper d-flex min-vh-100">
+  <div
+    class="sidebar-backdrop"
+    *ngIf="isMobile && !isSidebarCollapsed"
+    (click)="closeSidebarOnMobile()">
+  </div>
+
+  <app-sidebar
+    [collapsed]="isSidebarCollapsed"
+    [isMobile]="isMobile"
+    (close)="closeSidebarOnMobile()">
+  </app-sidebar>
+
+  <main class="main-content flex-grow-1 bg-light d-flex flex-column">
+    <app-navbar (toggleSidebar)="toggleSidebar()"></app-navbar>
+
+    <div class="content-area flex-grow-1 p-4 overflow-auto">
+      <router-outlet></router-outlet>
+    </div>
+  </main>
+</div>

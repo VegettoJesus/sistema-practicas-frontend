@@ -1,0 +1,188 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/users" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Usuario' : 'Nuevo Usuario' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode ? 'Actualiza los datos del usuario' : 'Registra una nueva cuenta en el sistema' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-person"></i>
+          <h3>Datos personales</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Nombres <span class="required">*</span></label>
+            <input type="text" formControlName="firstName"
+                   class="form-input" placeholder="Ej. Juan Carlos" />
+            @if (hasError('firstName')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Apellidos <span class="required">*</span></label>
+            <input type="text" formControlName="lastName"
+                   class="form-input" placeholder="Ej. Pérez García" />
+            @if (hasError('lastName')) {
+              <small class="error-text">El apellido es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Correo electrónico <span class="required">*</span></label>
+            <input type="email" formControlName="email"
+                   class="form-input" placeholder="usuario@dominio.com" />
+            @if (hasError('email')) {
+              <small class="error-text">Ingresa un correo válido.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Número de documento</label>
+            <input type="text" formControlName="documentNumber"
+                   class="form-input" placeholder="Ej. 12345678" />
+          </div>
+
+          <div class="form-field">
+            <label>Teléfono</label>
+            <input type="tel" formControlName="phone"
+                   class="form-input" placeholder="Ej. +51 999 888 777" />
+          </div>
+
+          <div class="form-field">
+            <label>Género</label>
+            <select formControlName="gender" class="form-input">
+              <option [ngValue]="null">— Seleccionar —</option>
+              @for (g of genderOptions; track g.value) {
+                <option [ngValue]="g.value">{{ g.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label>Área organizacional</label>
+            <select formControlName="areaId" class="form-input">
+              <option [ngValue]="null">— Sin área asignada —</option>
+              @for (a of areas(); track a.id) {
+                <option [ngValue]="a.id">{{ a.name }}</option>
+              }
+            </select>
+            <small class="hint-text">
+              Área a la que pertenece el usuario (aplica también para practicantes).
+            </small>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-shield-lock"></i>
+          <h3>Roles del sistema</h3>
+        </div>
+
+        <p class="hint-text mb-3">
+          Selecciona uno o más roles. Los roles se cargan dinámicamente desde el sistema.
+        </p>
+
+        <div class="roles-grid" formArrayName="roles">
+          @for (roleCtrl of rolesArray.controls; track roleCtrl.get('name')?.value; let i = $index) {
+            <label
+              class="role-option"
+              [formGroupName]="i"
+              [class.is-selected]="roleCtrl.get('checked')?.value">
+              <input type="checkbox" formControlName="checked" />
+              <div class="role-option-content">
+                <span class="role-option-value">{{ roleCtrl.get('name')?.value }}</span>
+                @if (roleCtrl.get('description')?.value) {
+                  <span class="role-option-desc">{{ roleCtrl.get('description')?.value }}</span>
+                }
+              </div>
+            </label>
+          }
+        </div>
+
+        @if (rolesArray.length === 0) {
+          <p class="hint-text">No hay roles disponibles en el sistema.</p>
+        }
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-key"></i>
+          <h3>Seguridad y acceso</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>
+              Contraseña
+              @if (isEditMode) {
+                (opcional, dejar vacío para no cambiar)
+              } @else {
+                (opcional, si se omite se usa el DNI)
+              }
+            </label>
+            <input type="password" formControlName="password" class="form-input" />
+            <small class="hint-text">
+              @if (isEditMode) {
+                Si dejas este campo vacío, la contraseña actual se mantiene.
+              } @else {
+                Si dejas este campo vacío, se usará el <strong>número de documento</strong> como contraseña por defecto.
+                Es obligatorio indicar al menos uno de los dos.
+              }
+            </small>
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Usuario activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, el usuario no podrá iniciar sesión.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid || passwordOrDniMissing">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Usuario' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

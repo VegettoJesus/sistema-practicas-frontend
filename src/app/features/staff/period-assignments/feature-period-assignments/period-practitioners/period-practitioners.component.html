@@ -1,0 +1,130 @@
+<div class="period-practitioners-page">
+
+  <header class="page-header">
+    <a routerLink="/staff/periods" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver a Períodos
+    </a>
+
+    @if (store.period(); as p) {
+      <h1 class="page-title">{{ p.name }}</h1>
+      <p class="page-subtitle">
+        <i class="bi bi-calendar-range me-1"></i>
+        {{ formatDate(p.startDate) }} → {{ formatDate(p.endDate) }}
+        <span class="badge-count">{{ store.assignments().length }} practicantes</span>
+      </p>
+    }
+  </header>
+
+  @if (store.loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+
+    <div class="assign-card">
+      <div class="assign-icon">
+        <i class="bi bi-person-plus"></i>
+      </div>
+
+      <div class="assign-content">
+        <h3>Asignar practicante al período</h3>
+        <p>Selecciona un practicante y asígnalo con un click.</p>
+      </div>
+
+      <div class="assign-actions">
+        <select class="form-input"
+                [value]="store.selectedPractitionerId()"
+                (change)="onSelectPractitioner($event)"
+                [disabled]="store.availablePractitioners().length === 0">
+          <option value="">
+            @if (store.availablePractitioners().length === 0) {
+              No hay practicantes disponibles
+            } @else {
+              Seleccione un practicante...
+            }
+          </option>
+          @for (p of store.availablePractitioners(); track p.id) {
+            <option [value]="p.id">
+              {{ practitionerName(p) }}@if (p.codigoAlumno) { · {{ p.codigoAlumno }} }
+            </option>
+          }
+        </select>
+
+        <button type="button" class="btn-primary-modern"
+                (click)="assign()"
+                [disabled]="!store.selectedPractitionerId() || saving()">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Asignando...
+          } @else {
+            <i class="bi bi-plus-lg"></i> Asignar
+          }
+        </button>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert-error">
+        <i class="bi bi-exclamation-triangle"></i>
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (store.assignedPractitioners().length === 0) {
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <h3>Sin practicantes asignados</h3>
+        <p>Usa el selector de arriba para asignar el primer practicante al período.</p>
+      </div>
+    } @else {
+      <div class="table-card">
+        <table class="practitioners-table">
+          <thead>
+            <tr>
+              <th>Practicante</th>
+              <th>Código</th>
+              <th>Universidad</th>
+              <th>Carrera</th>
+              <th>Asignado el</th>
+              <th class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of store.assignedPractitioners(); track item.assignment.id) {
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <app-practitioner-avatar [name]="practitionerName(item.practitioner)" />
+                    <div>
+                      <div class="user-name">{{ practitionerName(item.practitioner) }}</div>
+                      <div class="user-code">{{ item.practitioner?.ciclo ?? '—' }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <app-practitioner-code-badge [code]="practitionerCode(item.practitioner)" />
+                </td>
+                <td>{{ item.practitioner?.universidadNombre ?? '—' }}</td>
+                <td>{{ item.practitioner?.carreraNombre ?? '—' }}</td>
+                <td>{{ item.assignment.createdAt | date:'dd/MM/yyyy' }}</td>
+                <td class="text-end">
+                  <div class="actions">
+                    <a [routerLink]="['/staff/practitioners', item.assignment.practitionerId, 'schedules']"
+                       class="action-btn" title="Ver horarios">
+                      <i class="bi bi-calendar-week"></i>
+                    </a>
+                    <button class="action-btn danger"
+                            (click)="unassign(item.assignment)"
+                            title="Quitar del período">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

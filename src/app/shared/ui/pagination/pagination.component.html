@@ -1,0 +1,58 @@
+@if (totalItems() > 0) {
+  <nav class="pagination-bar" role="navigation" aria-label="Pagination">
+
+    <div class="pagination-info">
+      Mostrando <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
+      de <strong>{{ totalItems() }}</strong>
+    </div>
+
+    <div class="pagination-controls">
+
+      <div class="page-size">
+        <label for="pageSize">Por página:</label>
+        <select
+          id="pageSize"
+          [value]="pageSize()"
+          (change)="onPageSizeChange($event)">
+          @for (size of pageSizeOptions(); track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="page-nav">
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="!canPrev()"
+          (click)="prev()"
+          aria-label="Página anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        @for (p of pages(); track $index) {
+          @if (p === '...') {
+            <span class="page-ellipsis">…</span>
+          } @else {
+            <button
+              type="button"
+              class="page-btn"
+              [class.active]="p === currentPage()"
+              (click)="goTo(p)">
+              {{ p }}
+            </button>
+          }
+        }
+
+        <button
+          type="button"
+          class="page-btn"
+          [disabled]="!canNext()"
+          (click)="next()"
+          aria-label="Página siguiente">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+}

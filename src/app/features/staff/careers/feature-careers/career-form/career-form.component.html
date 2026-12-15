@@ -1,0 +1,74 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/careers" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Carrera' : 'Nueva Carrera' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode ? 'Actualiza la información de la carrera' : 'Registra una nueva carrera profesional' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-mortarboard"></i>
+          <h3>Información de la carrera</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name"
+                   class="form-input" placeholder="Ej. Ingeniería de Sistemas" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Carrera activa</span>
+            </label>
+            <small class="hint-text">
+              Si está inactiva, no aparecerá en los formularios de asignación.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Carrera' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

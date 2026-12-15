@@ -1,0 +1,1 @@
+export { AreaStatusPillComponent } from './area-status-pill/area-status-pill.component';

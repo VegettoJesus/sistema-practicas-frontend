@@ -1,0 +1,308 @@
+<div class="schedule-page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/staff/practitioners" class="back-link">
+        <i class="bi bi-arrow-left"></i> Volver a Practicantes
+      </a>
+      <h1 class="page-title">
+        Horarios de {{ store.practitionerName() || 'Practicante' }}
+      </h1>
+      <p class="page-subtitle">Gestiona el horario semanal y las excepciones</p>
+    </div>
+  </header>
+
+  @if (store.loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <div class="tabs">
+      <button type="button" class="tab"
+              [class.active]="activeTab() === 'schedules'"
+              (click)="switchTab('schedules')">
+        <i class="bi bi-calendar-week"></i>
+        Horarios semanales
+        <span class="tab-count">{{ store.schedules().length }}</span>
+      </button>
+      <button type="button" class="tab"
+              [class.active]="activeTab() === 'exceptions'"
+              (click)="switchTab('exceptions')">
+        <i class="bi bi-calendar-x"></i>
+        Excepciones
+        <span class="tab-count">{{ store.exceptions().length }}</span>
+      </button>
+    </div>
+
+    @if (activeTab() === 'schedules') {
+      <div class="content-card">
+        <div class="content-header">
+          <h2 class="content-title">Horario semanal</h2>
+          <button type="button" class="btn-primary-modern" (click)="openScheduleModal()">
+            <i class="bi bi-plus-lg"></i> Nuevo horario
+          </button>
+        </div>
+
+        @if (store.schedulesSorted().length === 0) {
+          <div class="empty-state">
+            <i class="bi bi-calendar-week"></i>
+            <h3>Sin horarios registrados</h3>
+            <p>Agrega el primer bloque de horario semanal.</p>
+            <button type="button" class="btn-primary-modern" (click)="openScheduleModal()">
+              <i class="bi bi-plus-lg"></i> Nuevo horario
+            </button>
+          </div>
+        } @else {
+          <div class="table-wrapper">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Horario</th>
+                  <th>Vigencia</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of store.schedulesSorted(); track s.id) {
+                  <tr>
+                    <td><app-day-pill [day]="dayLabel(s.dayOfWeek)" /></td>
+                    <td>
+                      <div class="time-range">
+                        <i class="bi bi-clock"></i>
+                        {{ toInputTime(s.startTime) }} — {{ toInputTime(s.endTime) }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="validity">
+                        Desde {{ formatDate(s.validFrom) }}
+                        @if (s.validUntil) {
+                          · Hasta {{ formatDate(s.validUntil) }}
+                        } @else {
+                          · Sin fin
+                        }
+                      </div>
+                    </td>
+                    <td><app-schedule-status-pill [active]="s.active" /></td>
+                    <td class="text-end">
+                      <div class="actions">
+                        <button class="action-btn" (click)="openScheduleModal(s)" title="Editar">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="action-btn danger" (click)="deleteSchedule(s)" title="Eliminar">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+
+    @if (activeTab() === 'exceptions') {
+      <div class="content-card">
+        <div class="content-header">
+          <h2 class="content-title">Excepciones</h2>
+          <button type="button" class="btn-primary-modern" (click)="openExceptionModal()">
+            <i class="bi bi-plus-lg"></i> Nueva excepción
+          </button>
+        </div>
+
+        @if (store.exceptionsSorted().length === 0) {
+          <div class="empty-state">
+            <i class="bi bi-calendar-x"></i>
+            <h3>Sin excepciones registradas</h3>
+            <p>Las excepciones permiten marcar días libres, permisos, cambios, etc.</p>
+            <button type="button" class="btn-primary-modern" (click)="openExceptionModal()">
+              <i class="bi bi-plus-lg"></i> Nueva excepción
+            </button>
+          </div>
+        } @else {
+          <div class="table-wrapper">
+            <table class="exceptions-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Tipo</th>
+                  <th>Horario</th>
+                  <th>Motivo</th>
+                  <th>Estado</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of store.exceptionsSorted(); track e.id) {
+                  <tr>
+                    <td>{{ formatDate(e.date) }}</td>
+                    <td><app-exception-type-badge [type]="e.type" /></td>
+                    <td>
+                      @if (e.startTime && e.endTime) {
+                        <span class="time-range small">
+                          {{ toInputTime(e.startTime) }} — {{ toInputTime(e.endTime) }}
+                        </span>
+                      } @else {
+                        <span class="text-muted small">—</span>
+                      }
+                    </td>
+                    <td><span class="reason">{{ e.reason || '—' }}</span></td>
+                    <td><app-schedule-status-pill [active]="e.active" /></td>
+                    <td class="text-end">
+                      <div class="actions">
+                        <button class="action-btn" (click)="openExceptionModal(e)" title="Editar">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="action-btn danger" (click)="deleteException(e)" title="Eliminar">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (showScheduleModal()) {
+    <div class="modal-backdrop" (click)="closeScheduleModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h2>{{ editingScheduleId() ? 'Editar Horario' : 'Nuevo Horario' }}</h2>
+          <button class="modal-close" (click)="closeScheduleModal()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </header>
+        <form [formGroup]="scheduleForm" (ngSubmit)="saveSchedule()" class="modal-body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Día <span class="required">*</span></label>
+              <select formControlName="dayOfWeek" class="form-input">
+                @for (d of days; track d.value) {
+                  <option [ngValue]="d.value">{{ d.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Estado</label>
+              <div class="checkbox-label">
+                <input type="checkbox" formControlName="active" id="schedule-active" />
+                <label for="schedule-active">Activo</label>
+              </div>
+            </div>
+            <div class="form-field">
+              <label>Hora inicio <span class="required">*</span></label>
+              <input type="time" formControlName="startTime" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label>Hora fin <span class="required">*</span></label>
+              <input type="time" formControlName="endTime" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label>Vigente desde <span class="required">*</span></label>
+              <input type="date" formControlName="validFrom" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label>Vigente hasta</label>
+              <input type="date" formControlName="validUntil" class="form-input" />
+              <small class="hint-text">Dejar vacío = sin fecha de fin</small>
+            </div>
+          </div>
+          @if (errorMessage()) {
+            <div class="alert-error">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ errorMessage() }}
+            </div>
+          }
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary-modern" (click)="closeScheduleModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary-modern" [disabled]="saving() || scheduleForm.invalid">
+              @if (saving()) {
+                <span class="spinner-sm"></span> Guardando...
+              } @else {
+                <i class="bi bi-check2"></i> Guardar
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (showExceptionModal()) {
+    <div class="modal-backdrop" (click)="closeExceptionModal()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h2>{{ editingExceptionId() ? 'Editar Excepción' : 'Nueva Excepción' }}</h2>
+          <button class="modal-close" (click)="closeExceptionModal()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </header>
+        <form [formGroup]="exceptionForm" (ngSubmit)="saveException()" class="modal-body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Fecha <span class="required">*</span></label>
+              <input type="date" formControlName="date" class="form-input" />
+            </div>
+            <div class="form-field">
+              <label>Tipo <span class="required">*</span></label>
+              <select formControlName="type" class="form-input">
+                @for (t of exceptionTypes; track t.value) {
+                  <option [ngValue]="t.value">{{ t.label }}</option>
+                }
+              </select>
+            </div>
+            @if (currentExceptionNeedsHours()) {
+              <div class="form-field">
+                <label>Hora inicio <span class="required">*</span></label>
+                <input type="time" formControlName="startTime" class="form-input" />
+              </div>
+              <div class="form-field">
+                <label>Hora fin <span class="required">*</span></label>
+                <input type="time" formControlName="endTime" class="form-input" />
+              </div>
+            }
+            <div class="form-field full">
+              <label>Motivo</label>
+              <textarea formControlName="reason" class="form-input" rows="3"
+                        placeholder="Ej: Examen final, cita médica, etc."></textarea>
+            </div>
+            <div class="form-field full">
+              <div class="checkbox-label">
+                <input type="checkbox" formControlName="active" id="exception-active" />
+                <label for="exception-active">Activa</label>
+              </div>
+            </div>
+          </div>
+          @if (errorMessage()) {
+            <div class="alert-error">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ errorMessage() }}
+            </div>
+          }
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary-modern" (click)="closeExceptionModal()">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-primary-modern" [disabled]="saving() || exceptionForm.invalid">
+              @if (saving()) {
+                <span class="spinner-sm"></span> Guardando...
+              } @else {
+                <i class="bi bi-check2"></i> Guardar
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

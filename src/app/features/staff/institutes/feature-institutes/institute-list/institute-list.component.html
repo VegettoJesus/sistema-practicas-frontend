@@ -1,0 +1,114 @@
+<div class="institutes-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Institutos</h1>
+      <p class="page-subtitle">
+        Administra las instituciones técnicas y tecnológicas registradas
+        <span class="badge-count">{{ store.institutes().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/institutes/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nuevo Instituto</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por nombre o siglas..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="ACTIVE">Activos</option>
+      <option value="INACTIVE">Inactivos</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+          <div class="sk-line w-25"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-building-gear"></i>
+      <h3>No se encontraron institutos</h3>
+      <p>Comienza registrando la primera institución técnica.</p>
+      <a routerLink="/staff/institutes/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Nuevo Instituto
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="institutes-table">
+        <thead>
+          <tr>
+            <th>Instituto</th>
+            <th>Siglas</th>
+            <th>Gestión</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of paginated(); track i.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar">{{ initials(i.name) }}</div>
+                  <div>
+                    <div class="user-name">{{ i.name }}</div>
+                    <div class="user-code">Creado: {{ i.createdAt | date:'dd/MM/yyyy' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ i.acronyms ?? '—' }}</td>
+              <td>{{ i.management ?? '—' }}</td>
+              <td><app-institute-status-pill [active]="i.active" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/institutes', i.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button class="action-btn danger" (click)="remove(i)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

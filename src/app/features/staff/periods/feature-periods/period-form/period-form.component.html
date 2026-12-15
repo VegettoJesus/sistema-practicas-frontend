@@ -1,0 +1,127 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/periods" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Periodo' : 'Nuevo Periodo' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode
+          ? 'Actualiza la información del periodo'
+          : 'Registra un nuevo periodo de evaluación' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar3"></i>
+          <h3>Información del periodo</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name"
+                   class="form-input" placeholder="Ej. Periodo 2025-I, Trimestre Q1 2025" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Tipo de periodo <span class="required">*</span></label>
+            <select formControlName="type" class="form-input">
+              @for (t of periodTypes; track t.value) {
+                <option [ngValue]="t.value">{{ t.label }}</option>
+              }
+            </select>
+            @if (hasError('type')) {
+              <small class="error-text">Selecciona un tipo de periodo.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar-range"></i>
+          <h3>Rango de fechas</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Fecha de inicio <span class="required">*</span></label>
+            <input type="date" formControlName="startDate" class="form-input" />
+            @if (hasError('startDate')) {
+              <small class="error-text">La fecha de inicio es obligatoria.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Fecha de fin <span class="required">*</span></label>
+            <input type="date" formControlName="endDate" class="form-input" />
+            @if (hasError('endDate')) {
+              <small class="error-text">La fecha de fin es obligatoria.</small>
+            }
+          </div>
+        </div>
+
+        <small class="hint-text" style="display:block; margin-top: 12px;">
+          <i class="bi bi-info-circle me-1"></i>
+          La fecha de fin debe ser posterior a la fecha de inicio. El periodo que contenga la fecha actual se marcará automáticamente como "Actual".
+        </small>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-toggle-on"></i>
+          <h3>Estado</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Periodo activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, no aparecerá en los formularios de asignación ni evaluación.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Periodo' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

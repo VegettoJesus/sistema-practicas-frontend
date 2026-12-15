@@ -1,0 +1,110 @@
+<div class="careers-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Carreras</h1>
+      <p class="page-subtitle">
+        Administra las carreras profesionales registradas
+        <span class="badge-count">{{ store.careers().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/careers/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nueva Carrera</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por nombre..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="ACTIVE">Activas</option>
+      <option value="INACTIVE">Inactivas</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-mortarboard"></i>
+      <h3>No se encontraron carreras</h3>
+      <p>Comienza registrando la primera carrera profesional.</p>
+      <a routerLink="/staff/careers/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Nueva Carrera
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="careers-table">
+        <thead>
+          <tr>
+            <th>Carrera</th>
+            <th>Creada</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of paginated(); track c.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar">{{ initials(c.name) }}</div>
+                  <div>
+                    <div class="user-name">{{ c.name }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ c.createdAt | date:'dd/MM/yyyy' }}</td>
+              <td><app-career-status-pill [active]="c.active" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/careers', c.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button class="action-btn danger" (click)="remove(c)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

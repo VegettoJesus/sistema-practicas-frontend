@@ -1,0 +1,137 @@
+<div class="users-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Usuarios</h1>
+      <p class="page-subtitle">
+        Administra las cuentas del sistema
+        <span class="badge-count">{{ store.users().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/users/new" class="btn-primary-modern">
+      <i class="bi bi-person-plus"></i>
+      <span>Nuevo Usuario</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por nombre o email..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="ACTIVE">Activos</option>
+      <option value="INACTIVE">Inactivos</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+          <div class="sk-line w-25"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-person-x"></i>
+      <h3>No se encontraron usuarios</h3>
+      <p>Comienza registrando el primer usuario del sistema.</p>
+      <a routerLink="/staff/users/new" class="btn-primary-modern">
+        <i class="bi bi-person-plus"></i> Nuevo Usuario
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Roles</th>
+            <th>Documento</th>
+            <th>Género</th>
+            <th>Teléfono</th>
+            <th>Área</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of paginated(); track u.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <app-user-avatar [initials]="initials(u)" />
+                  <div>
+                    <div class="user-name">{{ fullName(u) }}</div>
+                    <div class="user-code">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="role-badges">
+                  @for (r of u.roles; track r) {
+                    <app-role-badge [name]="r" />
+                  }
+                  @if (u.roles.length === 0) {
+                    <span class="text-muted small">Sin roles</span>
+                  }
+                </div>
+              </td>
+              <td>{{ u.documentNumber ?? '—' }}</td>
+              <td>{{ genderLabel(u.gender) }}</td>
+              <td>{{ u.phone ?? '—' }}</td>
+              <td>
+                @if (u.areaName) {
+                  <app-area-badge [name]="u.areaName" />
+                } @else {
+                  <span class="text-muted small">—</span>
+                }
+              </td>
+              <td><app-user-status-pill [active]="u.active" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/users', u.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  @if (u.active) {
+                    <button class="action-btn danger" (click)="remove(u)" title="Deshabilitar">
+                      <i class="bi bi-person-dash"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

@@ -1,0 +1,108 @@
+<div class="roles-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Roles</h1>
+      <p class="page-subtitle">
+        Administra los roles del sistema
+        <span class="badge-count">{{ store.roles().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/roles/new" class="btn-primary-modern">
+      <i class="bi bi-shield-plus"></i>
+      <span>Nuevo Rol</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por nombre o descripción..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-shield"></i>
+      <h3>No se encontraron roles</h3>
+      <p>Comienza registrando el primer rol del sistema.</p>
+      <a routerLink="/staff/roles/new" class="btn-primary-modern">
+        <i class="bi bi-shield-plus"></i> Nuevo Rol
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="roles-table">
+        <thead>
+          <tr>
+            <th>Rol</th>
+            <th>Descripción</th>
+            <th>Tipo</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of paginated(); track r.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <app-role-type-pill [name]="r.name" />
+                  <div>
+                    <div class="user-name">{{ r.name }}</div>
+                    <div class="user-code">Creado: {{ r.createdAt | date:'dd/MM/yyyy' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ r.description || '—' }}</td>
+              <td><app-role-status-pill [isProtected]="r.protected" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/roles', r.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  @if (!r.protected) {
+                    <button class="action-btn danger" (click)="remove(r)"
+                            title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

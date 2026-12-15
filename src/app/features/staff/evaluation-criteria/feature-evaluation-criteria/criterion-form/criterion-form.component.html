@@ -1,0 +1,131 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/staff/evaluation-criteria" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Criterio' : 'Nuevo Criterio' }}
+    </h1>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state"><div class="spinner"></div><p>Cargando...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-check2-square"></i>
+          <h3>Información del criterio</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name" class="form-input"
+                   placeholder="Ej. Puntualidad, Calidad de trabajo, Responsabilidad" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Descripción</label>
+            <textarea formControlName="description" class="form-input" rows="2"
+                      placeholder="Describe qué evalúa este criterio..."></textarea>
+          </div>
+
+          <div class="form-field full">
+            <label>Área</label>
+            <select formControlName="areaId" class="form-input">
+                <option [ngValue]="null">
+                Todas las áreas
+                </option>
+                @for (a of areas(); track a.id) {
+                <option [ngValue]="a.id">{{ a.name }}</option>
+                }
+            </select>
+            <small class="hint-text">
+                Si no seleccionas un área, este criterio aplicará a TODOS los practicantes.
+            </small>
+         </div>
+
+          <div class="form-field">
+            <label>
+              Peso (%)
+              <span class="hint-inline">(dejar vacío si es agrupación)</span>
+            </label>
+            <input type="number" formControlName="weight" class="form-input"
+                  step="0.01" min="0.01" max="100"
+                  placeholder="Ej. 25, o dejar vacío" />
+            @if (hasError('weight')) {
+              <small class="error-text">Peso entre 0.01 y 100.</small>
+            }
+            <small class="hint-text">
+              Si es un criterio padre (que agrupa hijos), deja vacío.
+              Solo los hijos suman al 100% del área.
+            </small>
+          </div>
+
+          <div class="form-field">
+            <label>Criterio padre (opcional)</label>
+            <select formControlName="parentId" class="form-input">
+              <option [ngValue]="null">— Sin padre —</option>
+              @for (p of parentOptions(); track p.id) {
+                <option [ngValue]="p.id">{{ p.name }}</option>
+              }
+            </select>
+            <small class="hint-text">Solo para jerarquías (ej. sub-criterios).</small>
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Criterio activo</span>
+            </label>
+          </div>
+        </div>
+
+        @if (form.controls.areaId.value !== undefined) {
+            <div class="weight-info"
+                [class.warning]="availableWeight() < 0"
+                [class.success]="availableWeight() >= 0">
+                <i class="bi"
+                [class.bi-globe]="form.controls.areaId.value === null"
+                [class.bi-info-circle-fill]="form.controls.areaId.value !== null && availableWeight() >= 0"
+                [class.bi-exclamation-triangle-fill]="availableWeight() < 0"></i>
+                <div>
+                @if (form.controls.areaId.value === null) {
+                    <div><strong>Alcance:</strong> Todas las áreas (criterio global)</div>
+                } @else {
+                    <div><strong>Peso del área:</strong> {{ formatWeight(currentAreaWeightSum()) }} en uso</div>
+                }
+                <div>
+                    <strong>Disponible:</strong> {{ formatWeight(100 - currentAreaWeightSum()) }}
+                    @if (availableWeight() < 0) {
+                    → <span class="text-danger">Excede por {{ formatWeight(-availableWeight()) }}</span>
+                    }
+                </div>
+                </div>
+            </div>
+            }
+      </section>
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) { <span class="spinner-sm"></span> Guardando... }
+          @else { <i class="bi bi-check2"></i> {{ isEditMode ? 'Guardar' : 'Crear' }} }
+        </button>
+      </div>
+    </form>
+  }
+</div>

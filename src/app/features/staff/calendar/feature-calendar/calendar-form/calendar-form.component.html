@@ -1,0 +1,102 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/calendar" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Registro' : 'Nuevo Registro' }}
+    </h1>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state"><div class="spinner"></div><p>Cargando...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar3"></i>
+          <h3>Datos del día</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Fecha <span class="required">*</span></label>
+            <input type="date" formControlName="date" class="form-input" />
+            @if (hasError('date')) {
+              <small class="error-text">La fecha es obligatoria.</small>
+            }
+            <small class="hint-text">
+              Debe ser una fecha única en el calendario.
+            </small>
+          </div>
+
+          <div class="form-field full">
+            <label>Tipo de día <span class="required">*</span></label>
+            <select formControlName="dayType" class="form-input">
+              @for (t of dayTypes; track t.value) {
+                <option [ngValue]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name" class="form-input"
+                   placeholder="Ej. Día laborable estándar, Navidad, Aniversario empresa" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (showHolidaySelect()) {
+        <section class="form-section">
+          <div class="section-header">
+            <i class="bi bi-calendar-event"></i>
+            <h3>Feriado asociado (opcional)</h3>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field full">
+              <label>Feriado</label>
+              <select formControlName="holidayId" class="form-input">
+                <option [ngValue]="null">— No asociado a un feriado —</option>
+                @for (h of holidays(); track h.id) {
+                  <option [ngValue]="h.id">{{ h.name }}</option>
+                }
+              </select>
+              <small class="hint-text">
+                Solo feriados activos. Si no encuentras uno, créalo primero en Feriados.
+              </small>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar cambios' : 'Crear registro' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

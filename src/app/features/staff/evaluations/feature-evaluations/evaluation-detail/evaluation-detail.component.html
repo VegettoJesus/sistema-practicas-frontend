@@ -1,0 +1,198 @@
+<div class="evaluation-detail-page">
+
+  <header class="page-header">
+    <a routerLink="/staff/evaluations" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+
+    @if (evaluation(); as ev) {
+      <h1 class="page-title">
+        Evaluación de {{ ev.practitionerName }}
+        <app-evaluation-status-pill [status]="ev.status" />
+      </h1>
+      <p class="page-subtitle">
+        <strong>Período:</strong> {{ ev.periodName }}
+        · <strong>Evaluador:</strong> {{ ev.evaluatorName ?? '—' }}
+      </p>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state"><div class="spinner"></div><p>Cargando...</p></div>
+  } @else {
+
+    @if (isPeriodInactive()) {
+      <div class="readonly-banner">
+        <i class="bi bi-lock-fill"></i>
+        <div>
+          <strong>Modo solo lectura</strong>
+          El período <strong>{{ evaluation()?.periodName }}</strong> está cerrado.
+          Para editar, anular o eliminar esta evaluación, primero
+          <a routerLink="/staff/periods">reactiva el período</a>.
+        </div>
+      </div>
+    }
+
+    <div class="summary-card grade-{{ gradeLevel() }}">
+      <div class="summary-left">
+        <div class="summary-icon">
+          <i class="bi bi-award-fill"></i>
+        </div>
+        <div>
+          <div class="summary-label">Promedio ponderado</div>
+          <div class="summary-value">{{ formatAverage(liveAverage()) }} / 20</div>
+        </div>
+      </div>
+      <div class="summary-right">
+        <div class="summary-stat">
+          <span class="stat-num">{{ scoresDraft().size }}</span>
+          <span class="stat-label">notas registradas</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-num">{{ criteria().length }}</span>
+          <span class="stat-label">criterios evaluables</span>
+        </div>
+      </div>
+    </div>
+
+    @if (criteria().length === 0) {
+      <div class="empty-state">
+        <i class="bi bi-exclamation-triangle"></i>
+        <h3>Sin criterios evaluables</h3>
+        <p>El practicante no tiene un área asignada, o el área no tiene criterios con peso.</p>
+        <a routerLink="/staff/evaluation-criteria" class="btn-primary-modern">
+          Ir a Criterios
+        </a>
+      </div>
+    } @else {
+      <div class="table-card">
+        <table class="criteria-grade-table">
+          <thead>
+            <tr>
+              <th>Criterio</th>
+              <th>Peso</th>
+              <th>Nota</th>
+              <th class="text-end">Contribución</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (group of groupedCriteria(); track (group.parent ? group.parent.id : 'root')) {
+
+              @if (group.parent; as parent) {
+                <tr class="group-header">
+                  <td colspan="4">
+                    <div class="group-header-content">
+                      <i class="bi bi-folder-fill"></i>
+                      <span>{{ parent.name }}</span>
+                      <span class="group-count">
+                        {{ group.items.length }}
+                        {{ group.items.length === 1 ? 'criterio' : 'criterios' }}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              }
+
+              @for (c of group.items; track c.id) {
+                <tr>
+                  <td>
+                    <div class="criterion-cell" [class.child]="!!group.parent">
+                      <i class="bi bi-check2-square"></i>
+                      <span>{{ c.name }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="weight-badge">{{ formatWeight(c.weight!) }}</span>
+                  </td>
+                  <td>
+                    @if (canModify()) {
+                      <div class="score-input-group">
+                        <input type="number"
+                               [value]="getScore(c.id) ?? ''"
+                               (input)="onScoreChange(c.id, $event)"
+                               max="20" min="0" step="0.01"
+                               class="score-input"
+                               [class.filled]="getScore(c.id) !== null" />
+                        <span class="score-max">/ 20</span>
+                      </div>
+                    } @else {
+                      <span class="score-readonly">
+                        {{ getScore(c.id) ?? '—' }} / 20
+                      </span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    @if (getScore(c.id) !== null) {
+                      <span class="contribution">
+                        {{ (getScore(c.id)! * c.weight! / 100).toFixed(2) }} pts
+                      </span>
+                    } @else {
+                      <span class="text-muted small">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="detail-actions">
+        <div class="left-actions">
+          @if (!isPeriodInactive()) {
+            @if (evaluation()?.status !== 'ANULADA') {
+              <button type="button" class="btn-danger-modern" (click)="annul()">
+                <i class="bi bi-x-octagon"></i> Anular
+              </button>
+            }
+            <button type="button" class="btn-secondary-modern" (click)="deleteEvaluation()">
+              <i class="bi bi-trash"></i> Eliminar
+            </button>
+          }
+        </div>
+
+        <div class="right-actions">
+          @if (canModify()) {
+            <button type="button" class="btn-secondary-modern"
+                    (click)="saveAll()"
+                    [disabled]="saving() || scoresDraft().size === 0">
+              @if (saving()) {
+                <span class="spinner-sm"></span> Guardando...
+              } @else {
+                <i class="bi bi-save"></i> Guardar notas
+              }
+            </button>
+
+            <button type="button" class="btn-primary-modern"
+                    (click)="finalize()"
+                    [disabled]="finalizing() || !allNotesComplete()">
+              @if (finalizing()) {
+                <span class="spinner-sm"></span> Finalizando...
+              } @else {
+                <i class="bi bi-check-circle"></i> Finalizar evaluación
+              }
+            </button>
+          } @else if (evaluation()?.status === 'COMPLETADA') {
+            <div class="info-box success">
+              <i class="bi bi-check-circle-fill"></i>
+              Evaluación completada el
+              {{ evaluation()?.evaluationDate | date:'dd/MM/yyyy' }}
+            </div>
+          } @else if (isPeriodInactive()) {
+            <div class="info-box muted">
+              <i class="bi bi-lock-fill"></i>
+              Período cerrado — solo lectura
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

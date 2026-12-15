@@ -12,7 +12,33 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+
+    "paths": {
+      "@shared/ui":                     ["./src/app/shared/ui/index.ts"],
+      "@shared/data-access":            ["./src/app/shared/data-access/index.ts"],
+      "@shared/util":                   ["./src/app/shared/utils/index.ts"],
+      "@staff/areas":                   ["./src/app/features/staff/areas/index.ts"],
+      "@staff/attendances":             ["./src/app/features/staff/attendances/index.ts"],
+      "@staff/users":                   ["./src/app/features/staff/users/index.ts"],
+      "@staff/criteria":                ["./src/app/features/staff/evaluation-criteria/index.ts"],
+      "@staff/evaluations":             ["./src/app/features/staff/evaluations/index.ts"],
+      "@staff/practitioners":           ["./src/app/features/staff/practitioners/index.ts"],
+      "@staff/universities":            ["./src/app/features/staff/universities/index.ts"],
+      "@staff/institutes":              ["./src/app/features/staff/institutes/index.ts"],
+      "@staff/careers":                 ["./src/app/features/staff/careers/index.ts"],
+      "@staff/holidays":                ["./src/app/features/staff/holidays/index.ts"],
+      "@staff/document-types":          ["./src/app/features/staff/document-types/index.ts"],
+      "@staff/calendar":                ["./src/app/features/staff/calendar/index.ts"],
+      "@staff/roles":                   ["./src/app/features/staff/roles/index.ts"],
+      "@staff/schedules":               ["./src/app/features/staff/practitioner-schedules/index.ts"],
+      "@staff/periods":                 ["./src/app/features/staff/periods/index.ts"],
+      "@staff/period-assignments":      ["./src/app/features/staff/period-assignments/index.ts"],
+      "@staff/practitioner-documents":  ["./src/app/features/staff/practitioner-documents/index.ts"],
+      "@staff/dashboard":               ["./src/app/features/staff/dashboard/index.ts"],
+      "@features/auth": ["./src/app/features/auth/index.ts"],
+      "@core/*":                        ["./src/app/core/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
@@ -21,11 +47,7 @@
   },
   "files": [],
   "references": [
-    {
-      "path": "./tsconfig.app.json"
-    },
-    {
-      "path": "./tsconfig.spec.json"
-    }
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.spec.json" }
   ]
 }

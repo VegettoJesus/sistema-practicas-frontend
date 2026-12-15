@@ -1,0 +1,133 @@
+<div class="holidays-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Feriados</h1>
+      <p class="page-subtitle">
+        Administra los feriados nacionales, religiosos y cívicos
+        <span class="badge-count">{{ store.holidays().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/holidays/new" class="btn-primary-modern">
+      <i class="bi bi-calendar-event"></i> Nuevo Feriado
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar por nombre..."
+             [value]="store.search()" (input)="onSearch($event)" />
+    </div>
+    <select class="filter-select" [value]="store.typeFilter()" (change)="onTypeChange($event)">
+      <option value="ALL">Todos los tipos</option>
+      @for (t of holidayTypes; track t.value) {
+        <option [value]="t.value">{{ t.label }}</option>
+      }
+    </select>
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="ACTIVE">Activos</option>
+      <option value="INACTIVE">Inactivos</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-calendar-x"></i>
+      <h3>No se encontraron feriados</h3>
+      <p>Comienza registrando el primer feriado del año.</p>
+      <a routerLink="/staff/holidays/new" class="btn-primary-modern">
+        <i class="bi bi-calendar-event"></i> Nuevo Feriado
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="holidays-table">
+        <thead>
+          <tr>
+            <th>Feriado</th>
+            <th>Tipo</th>
+            <th>Fecha</th>
+            <th>Horario</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (h of paginated(); track h.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar holiday-avatar">
+                    <i class="bi bi-calendar-event"></i>
+                  </div>
+                  <div>
+                    <div class="user-name">{{ h.name }}</div>
+                    @if (h.recurring) {
+                      <div class="user-code">
+                        <i class="bi bi-arrow-repeat"></i> Recurrente
+                      </div>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td><app-holiday-type-badge [type]="h.type" /></td>
+              <td><span class="date-cell">{{ formatDate(h) }}</span></td>
+              <td>
+                @if (h.startTime && h.endTime) {
+                  <span class="time-range">
+                    {{ formatTime(h.startTime) }} → {{ formatTime(h.endTime) }}
+                  </span>
+                } @else {
+                  <span class="text-muted small">Todo el día</span>
+                }
+              </td>
+              <td><app-holiday-status-pill [active]="h.active" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/holidays', h.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  @if (h.active) {
+                    <button class="action-btn danger" (click)="remove(h)"
+                            title="Deshabilitar">
+                      <i class="bi bi-slash-circle"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

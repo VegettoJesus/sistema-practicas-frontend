@@ -1,0 +1,93 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/universities" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Instituto' : 'Nuevo Instituto' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode ? 'Actualiza la información de la institución' : 'Registra un nuevo instituto educativo' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+  <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-building-gear"></i>
+          <h3>Información de la institución</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name"
+                   class="form-input" placeholder="Ej. Instituto Nacional de Educación" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Siglas</label>
+            <input type="text" formControlName="acronyms"
+                   class="form-input" placeholder="Ej. INE" />
+            @if (hasError('acronyms')) {
+              <small class="error-text">Máximo 20 caracteres.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Gestión</label>
+            <select formControlName="management" class="form-input">
+              <option [ngValue]="null">— Seleccionar —</option>
+              @for (m of managementOptions; track m) {
+                <option [value]="m">{{ m }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Instituto activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, no aparecerá en los formularios de asignación.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Instituto' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

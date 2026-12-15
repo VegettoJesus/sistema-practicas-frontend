@@ -1,0 +1,116 @@
+<div class="calendar-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Calendario</h1>
+      <p class="page-subtitle">
+        Días laborables, feriados y eventos especiales
+        <span class="badge-count">{{ store.entries().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/calendar/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i> Nuevo Día
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar por nombre o feriado..."
+             [value]="store.search()" (input)="onSearch($event)" />
+    </div>
+    <select class="filter-select" [value]="store.dayTypeFilter()" (change)="onTypeChange($event)">
+      <option value="ALL">Todos los tipos</option>
+      @for (t of dayTypes; track t.value) {
+        <option [value]="t.value">{{ t.label }}</option>
+      }
+    </select>
+    <select class="filter-select" [value]="'ALL'" (change)="onMonthChange($event)">
+      <option value="ALL">Todos los meses</option>
+      @for (m of months; track m.value) {
+        <option [value]="m.value">{{ m.label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-calendar3"></i>
+      <h3>No hay registros en el calendario</h3>
+      <p>Comienza marcando días laborables o feriados.</p>
+      <a routerLink="/staff/calendar/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Nuevo Día
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="calendar-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Tipo de día</th>
+            <th>Nombre</th>
+            <th>Feriado asociado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of paginated(); track e.id) {
+            <tr>
+              <td><app-calendar-date-cell [date]="e.date" /></td>
+              <td><app-calendar-day-type-badge [dayType]="e.dayType" /></td>
+              <td><span class="name-cell">{{ e.name }}</span></td>
+              <td>
+                @if (e.holidayName) {
+                  <span class="holiday-chip">
+                    <i class="bi bi-calendar-event"></i>
+                    {{ e.holidayName }}
+                  </span>
+                } @else {
+                  <span class="text-muted small">—</span>
+                }
+              </td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/calendar', e.id, 'edit']"
+                     class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button class="action-btn danger" (click)="remove(e)" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

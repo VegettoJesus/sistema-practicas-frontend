@@ -1,0 +1,2 @@
+export { PractitionerAvatarComponent } from './practitioner-avatar/practitioner-avatar.component';
+export { PractitionerCodeBadgeComponent } from './practitioner-code-badge/practitioner-code-badge.component';

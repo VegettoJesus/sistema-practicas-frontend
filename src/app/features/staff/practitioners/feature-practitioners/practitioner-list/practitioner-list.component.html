@@ -1,0 +1,143 @@
+<div class="practitioners-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Practicantes</h1>
+      <p class="page-subtitle">
+        Gestionar a los practicantes
+        <span class="badge-count">{{ store.practitioners().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/practitioners/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nuevo</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por nombre, código o universidad..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+
+    <select class="filter-select" [value]="store.statusFilter()" (change)="onStatusChange($event)">
+      <option value="ALL">Todos</option>
+      <option value="ACTIVO">Activo</option>
+      <option value="INACTIVO">Inactivo</option>
+      <option value="RETIRADO">Retirado</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4,5]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+          <div class="sk-line w-25"></div>
+        </div>
+      }
+    </div>
+  }
+  @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+    </div>
+  }
+  @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-people"></i>
+      <h3>No se encontraron practicantes</h3>
+      <p>Comienza añadiendo a tu primer practicante.</p>
+      <a routerLink="/staff/practitioners/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Agregar
+      </a>
+    </div>
+  }
+  @else {
+    <div class="table-card">
+      <table class="practitioners-table">
+        <thead>
+          <tr>
+            <th>Practicante</th>
+            <th>Tipo Práctica</th>
+            <th>Universidad o Instituto</th>
+            <th>Carrera</th>
+            <th>Supervisor</th>
+            <th>Periodo</th>
+            <th>Estado</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of paginated(); track p.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar">{{ initials(p.nombreCompleto) }}</div>
+                  <div>
+                    <div class="user-name">{{ p.nombreCompleto ?? 'Unknown' }}</div>
+                    <div class="user-code">{{ p.codigoAlumno ?? '—' }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><app-practitioner-type-pill [type]="p.tipoPractica" /></td>
+              <td>
+                <div class="institution-cell">
+                  @if (p.universidadNombre) {
+                    <i class="bi bi-building"></i>
+                    <span>{{ p.universidadNombre }}</span>
+                  } @else if (p.institutoNombre) {
+                    <i class="bi bi-building-gear"></i>
+                    <span>{{ p.institutoNombre }}</span>
+                  } @else {
+                    <span class="text-muted">—</span>
+                  }
+                </div>
+              </td>
+              <td>{{ p.carreraNombre ?? '—' }}</td>
+              <td>{{ p.supervisorNombre ?? '—' }}</td>
+              <td>
+                <div class="period">
+                  <span>{{ p.fechaInicio ?? '—' }}</span>
+                  <span class="period-arrow">→</span>
+                  <span>{{ p.fechaFin ?? '—' }}</span>
+                </div>
+              </td>
+              <td><app-practitioner-status-pill [status]="p.estado" /></td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/practitioners', p.id, 'schedules']"
+                     class="action-btn" title="Horarios">
+                    <i class="bi bi-calendar-week"></i>
+                  </a>
+                  <a [routerLink]="['/staff/practitioners', p.id, 'edit']"
+                     class="action-btn" title="Edit">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button class="action-btn danger" (click)="remove(p)" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

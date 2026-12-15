@@ -1,0 +1,68 @@
+<aside class="sidebar d-flex flex-column text-white" [class.collapsed]="collapsed">
+
+  <div class="sidebar-header d-flex align-items-center px-4 py-4 border-bottom border-secondary-subtle">
+    <i class="bi bi-mortarboard-fill fs-3 me-2"></i>
+    <span class="fs-4 fw-bold tracking-wide">S.G.P</span>
+
+    <button
+      *ngIf="isMobile"
+      class="btn-close-sidebar ms-auto"
+      type="button"
+      (click)="close.emit()"
+      aria-label="Cerrar menú">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <nav class="sidebar-nav flex-grow-1 py-3 overflow-y-auto">
+    <ul class="nav flex-column gap-1">
+      @for (entry of menu(); track entry.label) {
+        @if (entry.children) {
+          <li class="nav-item menu-group">
+            <button
+              type="button"
+              class="nav-link menu-group-toggle"
+              [class.expanded]="isExpanded(entry.id!)"
+              [class.active-group]="isGroupActive(entry)"
+              (click)="toggleGroup(entry.id!)"
+              [attr.aria-expanded]="isExpanded(entry.id!)">
+              <i class="bi {{ entry.icon }} me-3 fs-5"></i>
+              <span class="menu-group-label">{{ entry.label }}</span>
+              <i class="bi bi-chevron-down menu-chevron ms-auto"></i>
+            </button>
+
+            <div class="menu-children-wrapper" [class.expanded]="isExpanded(entry.id!)">
+              <div class="menu-children-inner">
+                <ul class="nav flex-column menu-children-list">
+                  @for (child of entry.children; track child.route) {
+                    <li class="nav-item">
+                      <a [routerLink]="child.route"
+                         routerLinkActive="active"
+                         class="menu-sublink"
+                         (click)="onNavigate()">
+                        <i class="bi {{ child.icon }} me-2"></i>
+                        <span>{{ child.label }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </li>
+        }
+
+        @else {
+          <li class="nav-item">
+            <a [routerLink]="entry.route"
+               routerLinkActive="active"
+               class="nav-link"
+               (click)="onNavigate()">
+              <i class="bi {{ entry.icon }} me-3 fs-5"></i>
+              <span>{{ entry.label }}</span>
+            </a>
+          </li>
+        }
+      }
+    </ul>
+  </nav>
+</aside>

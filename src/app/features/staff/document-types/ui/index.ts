@@ -1,0 +1,2 @@
+export { DocumentTypeStatusPillComponent } from './document-type-status-pill/document-type-status-pill.component';
+export { DocumentTypeFlagBadgesComponent } from './document-type-flag-badges/document-type-flag-badges.component';

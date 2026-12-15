@@ -1,0 +1,33 @@
+$bg-light: #f8fafc;
+
+.dashboard-wrapper {
+  background-color: $bg-light;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  position: relative;
+}
+
+.main-content {
+  min-width: 0;
+  min-height: 100vh;
+  transition: all 0.3s ease;
+  background-color: $bg-light;
+}
+
+.content-area {
+  background-color: $bg-light;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 14, 39, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 999;            
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

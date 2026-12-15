@@ -1,0 +1,1 @@
+export { InstituteStatusPillComponent } from './institute-status-pill.component';

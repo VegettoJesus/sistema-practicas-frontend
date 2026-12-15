@@ -1,0 +1,22 @@
+.progress-row {
+  margin-bottom: 20px;
+  &:last-child { margin-bottom: 0; }
+
+  &__head {
+    display: flex; justify-content: space-between; margin-bottom: 6px;
+    font-size: .85rem;
+  }
+  &__label { font-weight: 600; color: #0f172a; }
+  &__value { font-weight: 700; color: #0d6efd; }
+
+  &__bar {
+    background: rgba(99, 102, 241, 0.08);
+    border-radius: 999px; height: 8px; overflow: hidden;
+  }
+  &__fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #0d6efd 0%, #8b5cf6 100%);
+    box-shadow: 0 0 12px rgba(13, 110, 253, 0.4);
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+}

@@ -1,0 +1,110 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/staff/document-types" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Tipo de Documento' : 'Nuevo Tipo de Documento' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode
+          ? 'Actualiza la información del tipo de documento'
+          : 'Registra un nuevo tipo de documento en el catálogo' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-file-earmark-text"></i>
+          <h3>Información del documento</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name" class="form-input"
+                   placeholder="Ej. Carta de presentación, Certificado de estudios..." />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Descripción</label>
+            <textarea formControlName="description" class="form-input" rows="3"
+                      placeholder="Describe qué es este documento y cuándo se requiere..."></textarea>
+            @if (hasError('description')) {
+              <small class="error-text">Máximo 250 caracteres.</small>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-gear"></i>
+          <h3>Reglas del documento</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="mandatory" />
+              <span>Documento obligatorio</span>
+            </label>
+            <small class="hint-text">
+              Los documentos obligatorios deben estar cargados antes de iniciar las prácticas.
+            </small>
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="requiresApproval" />
+              <span>Requiere aprobación</span>
+            </label>
+            <small class="hint-text">
+              Si está marcado, el usuario con autorizacióndeberá aprobar el documento antes de considerarlo válido.
+            </small>
+          </div>
+
+          <div class="form-field full">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Tipo de documento activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, no aparecerá en el formulario de carga de documentos.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      @if (errorMessage) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn-primary-modern" [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Tipo' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

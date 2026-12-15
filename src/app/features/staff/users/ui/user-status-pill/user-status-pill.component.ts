@@ -1,0 +1,25 @@
+import { Component, input } from '@angular/core';
+
+@Component({
+  selector: 'app-user-status-pill',
+  standalone: true,
+  template: `
+    <span class="status-pill" [class.status-active]="active()" [class.status-inactive]="!active()">
+      {{ active() ? 'Activo' : 'Inactivo' }}
+    </span>
+  `,
+  styles: [`
+    .status-pill {
+      display: inline-flex;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .status-active   { background: rgba(16,185,129,.12); color: #10b981; }
+    .status-inactive { background: rgba(100,116,139,.12); color: #64748b; }
+  `]
+})
+export class UserStatusPillComponent {
+  readonly active = input.required<boolean>();
+}

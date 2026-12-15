@@ -1,0 +1,151 @@
+<div class="form-page">
+
+  <header class="form-header">
+    <a routerLink="/staff/holidays" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Feriado' : 'Nuevo Feriado' }}
+    </h1>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state"><div class="spinner"></div><p>Cargando...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar-event"></i>
+          <h3>Información del feriado</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" formControlName="name" class="form-input"
+                   placeholder="Ej. Año Nuevo, Navidad, Día de la Independencia" />
+            @if (hasError('name')) {
+              <small class="error-text">El nombre es obligatorio.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Tipo</label>
+            <select formControlName="type" class="form-input">
+              <option [ngValue]="null">— Seleccionar —</option>
+              @for (t of holidayTypes; track t.value) {
+                <option [ngValue]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label class="checkbox-label">
+              <input type="checkbox" formControlName="active" />
+              <span>Feriado activo</span>
+            </label>
+            <small class="hint-text">
+              Si está inactivo, no se usará al armar el calendario.
+            </small>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-calendar-range"></i>
+          <h3>Fecha del feriado</h3>
+        </div>
+
+        <div class="form-field full" style="margin-bottom: 16px;">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="recurring" />
+            <span>Se repite cada año (recurrente)</span>
+          </label>
+          <small class="hint-text">
+            Ej: Año Nuevo (1 de enero), Navidad (25 de diciembre) → recurrentes.
+            Elecciones, eventos únicos → puntuales.
+          </small>
+        </div>
+
+        @if (isRecurring()) {
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Mes <span class="required">*</span></label>
+              <select formControlName="month" class="form-input">
+                <option [ngValue]="null">— Seleccionar —</option>
+                @for (m of months; track $index) {
+                  <option [ngValue]="$index + 1">{{ m }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Día <span class="required">*</span></label>
+              <input type="number" formControlName="day" class="form-input"
+                     min="1" max="31" placeholder="Ej. 25" />
+            </div>
+          </div>
+        } @else {
+          <div class="form-grid">
+            <div class="form-field full">
+              <label>Fecha <span class="required">*</span></label>
+              <input type="date" formControlName="date" class="form-input" />
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-clock"></i>
+          <h3>Horario (opcional)</h3>
+        </div>
+
+        <p class="hint-text mb-3">
+          Si el feriado dura todo el día, deja estos campos vacíos.
+        </p>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Hora de inicio</label>
+            <input type="time" formControlName="startTime" class="form-input" />
+          </div>
+          <div class="form-field">
+            <label>Hora de fin</label>
+            <input type="time" formControlName="endTime" class="form-input" />
+          </div>
+        </div>
+
+        @if (timeError()) {
+          <div class="alert-error" style="margin-top: 12px;">
+            <i class="bi bi-exclamation-triangle"></i>
+            {{ timeError() }}
+          </div>
+        }
+      </section>
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar cambios' : 'Crear feriado' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

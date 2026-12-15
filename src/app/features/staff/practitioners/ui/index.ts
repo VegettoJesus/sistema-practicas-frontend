@@ -1,0 +1,2 @@
+export { PractitionerStatusPillComponent } from './practitioner-status-pill/practitioner-status-pill.component';
+export { PractitionerTypePillComponent } from './practitioner-type-pill/practitioner-type-pill.component';
