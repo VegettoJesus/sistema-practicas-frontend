@@ -10,16 +10,6 @@ export interface Schedule {
   active: boolean;
 }
 
-export interface SchedulePayload {
-  practitionerId: string;
-  dayOfWeek: number;
-  startTime: string;
-  endTime: string;
-  validFrom: string;
-  validUntil?: string | null;
-  active?: boolean;
-}
-
 export interface ScheduleDTO {
   id: string;
   practicanteId: string;
@@ -28,9 +18,17 @@ export interface ScheduleDTO {
   horaInicio: string;
   horaFin: string;
   vigenteDesde: string;
-  vigenteHasta?: string;
+  vigenteHasta?: string | null;
   activo: boolean;
 }
+
+export type SchedulePayload = Omit<
+  Schedule,
+  'id' | 'practitionerName' | 'validUntil' | 'active'
+> & {
+  validUntil?: string | null;
+  active?: boolean;
+};
 
 export type ExceptionType =
   | 'LIBRE'
@@ -52,28 +50,28 @@ export interface ScheduleException {
   active: boolean;
 }
 
-export interface ScheduleExceptionPayload {
-  practitionerId: string;
-  date: string;
-  startTime?: string | null;
-  endTime?: string | null;
-  type: ExceptionType;
-  reason?: string;
-  active?: boolean;
-}
-
 export interface ScheduleExceptionDTO {
   id: string;
   practicanteId: string;
   practicanteNombre?: string;
   fecha: string;
-  horaInicio?: string;
-  horaFin?: string;
+  horaInicio?: string | null;
+  horaFin?: string | null;
   tipo: string;
-  motivo?: string;
+  motivo?: string | null;
   registradoPorNombre?: string;
   activo: boolean;
 }
+
+export type ScheduleExceptionPayload = Omit<
+  ScheduleException,
+  'id' | 'practitionerName' | 'registeredByName' | 'startTime' | 'endTime' | 'reason' | 'active'
+> & {
+  startTime?: string | null;
+  endTime?: string | null;
+  reason?: string | null;
+  active?: boolean;
+};
 
 export const DAYS_OF_WEEK = [
   { value: 1, label: 'Lunes' },

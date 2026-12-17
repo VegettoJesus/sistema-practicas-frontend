@@ -1,5 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Injectable, computed, inject } from '@angular/core';
+import { httpResource } from '@angular/common/http';
 import type { ChartConfiguration, ChartData } from 'chart.js';
 
 import { DashboardApiService } from './dashboard-api.service';
@@ -30,44 +30,60 @@ const CHART_COLORS = {
   justificado: '#198754'
 } as const;
 
-@Injectable()  
+@Injectable()
 export class DashboardStore {
   private api = inject(DashboardApiService);
+  private base = this.api.baseUrl;
 
-  readonly practitioners  = signal<PractitionerRaw[]>([]);
-  readonly attendances    = signal<AttendanceRaw[]>([]);
-  readonly evaluations    = signal<EvaluationRaw[]>([]);
-  readonly periods        = signal<PeriodRaw[]>([]);
-  readonly holidays       = signal<HolidayRaw[]>([]);
-  readonly justifications = signal<JustificationRaw[]>([]);
-  readonly schedules      = signal<ScheduleRaw[]>([]);
-  readonly scheduleExceptions = signal<ScheduleExceptionRaw[]>([]);
+  private readonly resources = {
+    practitioners:      httpResource<PractitionerRaw[]>(() => ({ url: `${this.base}/practicantes` })),
+    attendances:        httpResource<AttendanceRaw[]>(() => ({ url: `${this.base}/asistencias` })),
+    evaluations:        httpResource<EvaluationRaw[]>(() => ({ url: `${this.base}/evaluaciones` })),
+    periods:            httpResource<PeriodRaw[]>(() => ({ url: `${this.base}/periodos` })),
+    holidays:           httpResource<HolidayRaw[]>(() => ({ url: `${this.base}/feriados` })),
+    justifications:     httpResource<JustificationRaw[]>(() => ({ url: `${this.base}/justificaciones` })),
+    schedules:          httpResource<ScheduleRaw[]>(() => ({ url: `${this.base}/horarios` })),
+    scheduleExceptions: httpResource<ScheduleExceptionRaw[]>(() => ({ url: `${this.base}/horarios-excepciones` }))
+  };
 
-  readonly loading = signal(false);
-  readonly error   = signal<string | null>(null);
+  readonly practitioners      = computed<PractitionerRaw[]>(()     => this.resources.practitioners.hasValue()      ? this.resources.practitioners.value()      : []);
+  readonly attendances        = computed<AttendanceRaw[]>(()       => this.resources.attendances.hasValue()        ? this.resources.attendances.value()        : []);
+  readonly evaluations        = computed<EvaluationRaw[]>(()       => this.resources.evaluations.hasValue()        ? this.resources.evaluations.value()        : []);
+  readonly periods            = computed<PeriodRaw[]>(()           => this.resources.periods.hasValue()            ? this.resources.periods.value()            : []);
+  readonly holidays           = computed<HolidayRaw[]>(()          => this.resources.holidays.hasValue()           ? this.resources.holidays.value()           : []);
+  readonly justifications     = computed<JustificationRaw[]>(()    => this.resources.justifications.hasValue()     ? this.resources.justifications.value()     : []);
+  readonly schedules          = computed<ScheduleRaw[]>(()         => this.resources.schedules.hasValue()          ? this.resources.schedules.value()          : []);
+  readonly scheduleExceptions = computed<ScheduleExceptionRaw[]>(() => this.resources.scheduleExceptions.hasValue() ? this.resources.scheduleExceptions.value() : []);
+  readonly loading = computed(() => {
+    const r = this.resources;
+    return r.practitioners.isLoading()
+        || r.attendances.isLoading()
+        || r.evaluations.isLoading()
+        || r.periods.isLoading()
+        || r.holidays.isLoading()
+        || r.justifications.isLoading()
+        || r.schedules.isLoading()
+        || r.scheduleExceptions.isLoading();
+  });
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  readonly error = computed(() => {
+    const r = this.resources;
+    const all = [
+      r.practitioners, r.attendances, r.evaluations, r.periods,
+      r.holidays, r.justifications, r.schedules, r.scheduleExceptions
+    ];
 
-    this.api.loadAll()
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: d => {
-          this.practitioners.set(d.practitioners);
-          this.attendances.set(d.attendances);
-          this.evaluations.set(d.evaluations);
-          this.periods.set(d.periods);
-          this.holidays.set(d.holidays);
-          this.justifications.set(d.justifications);
-          this.schedules.set(d.schedules);
-          this.scheduleExceptions.set(d.scheduleExceptions);
-        },
-        error: err => {
-          console.error(err);
-          this.error.set('No se pudieron cargar los datos del panel.');
-        }
-      });
+    if (all.every(x => x.error())) {
+      const status = all[0].statusCode();
+      return status === 403
+        ? 'No tienes permisos para ver el panel.'
+        : 'No se pudieron cargar los datos del panel.';
+    }
+    return null;
+  });
+
+  reload(): void {
+    Object.values(this.resources).forEach(r => r.reload());
   }
 
   private approvedAsistenciaIds = computed<Set<string>>(() =>
@@ -367,7 +383,7 @@ export class DashboardStore {
     const today = todayStr();
     return filterNextHolidays(this.holidays(), today, 3).map(h => ({
       id: h.id,
-      fecha: h.fecha,
+      fecha: h.fecha!,
       nombre: h.nombre,
       tipo: h.tipo
     }));

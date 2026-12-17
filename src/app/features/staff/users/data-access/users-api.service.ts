@@ -1,35 +1,40 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import { User, UserDTO, UserPayload } from './user.model';
 import { toUserModel, toUserDTO } from '../util/user.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/usuarios';
+  private apiUrl = `${environment.apiUrl}/usuarios`;
 
-  list(): Observable<User[]> {
-    return this.http.get<UserDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toUserModel)));
+  async list(): Promise<User[]> {
+    const dtos = await firstValueFrom(this.http.get<UserDTO[]>(this.apiUrl));
+    return dtos.map(toUserModel);
   }
 
-  getById(id: string): Observable<User> {
-    return this.http.get<UserDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toUserModel));
+  async getById(id: string): Promise<User> {
+    const dto = await firstValueFrom(this.http.get<UserDTO>(`${this.apiUrl}/${id}`));
+    return toUserModel(dto);
   }
 
-  create(payload: UserPayload): Observable<User> {
-    return this.http.post<UserDTO>(this.apiUrl, toUserDTO(payload))
-      .pipe(map(toUserModel));
+  async create(payload: UserPayload): Promise<User> {
+    const dto = await firstValueFrom(
+      this.http.post<UserDTO>(this.apiUrl, toUserDTO(payload))
+    );
+    return toUserModel(dto);
   }
 
-  update(id: string, payload: UserPayload): Observable<User> {
-    return this.http.put<UserDTO>(`${this.apiUrl}/${id}`, toUserDTO(payload))
-      .pipe(map(toUserModel));
+  async update(id: string, payload: UserPayload): Promise<User> {
+    const dto = await firstValueFrom(
+      this.http.put<UserDTO>(`${this.apiUrl}/${id}`, toUserDTO(payload))
+    );
+    return toUserModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

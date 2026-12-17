@@ -25,7 +25,7 @@
         <option [value]="t.value">{{ t.label }}</option>
       }
     </select>
-    <select class="filter-select" [value]="'ALL'" (change)="onMonthChange($event)">
+    <select class="filter-select" [value]="monthSelectValue()" (change)="onMonthChange($event)">
       <option value="ALL">Todos los meses</option>
       @for (m of months; track m.value) {
         <option [value]="m.value">{{ m.label }}</option>
@@ -48,7 +48,7 @@
     <div class="empty-state">
       <i class="bi bi-exclamation-triangle"></i>
       <p>{{ store.error() }}</p>
-      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+      <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
     </div>
   }
   @else if (store.filtered().length === 0) {

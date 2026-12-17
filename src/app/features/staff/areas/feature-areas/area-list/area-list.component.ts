@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+
 import { AreasStore } from '../../data-access/areas-store.service';
 import { AreaStatusPillComponent } from '../../ui';
 import { Area } from '../../data-access/area.model';
@@ -15,11 +16,9 @@ import { ConfirmDialogService, PageEvent } from '@shared/data-access';
   templateUrl: './area-list.component.html',
   styleUrl: './area-list.component.scss'
 })
-export class AreaListComponent implements OnInit {
+export class AreaListComponent {
   protected readonly store = inject(AreasStore);
   private confirmDialog = inject(ConfirmDialogService);
-
-  ngOnInit(): void { this.store.load(); }
 
   paginated() {
     return paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize());
@@ -35,16 +34,17 @@ export class AreaListComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.disable(a).subscribe({
-      next: () => this.store.markInactive(a.id),
-      error: err => this.confirmDialog.confirm({
+    try {
+      await this.store.disable(a);
+    } catch (err: any) {
+      this.confirmDialog.confirm({
         title: 'No se pudo deshabilitar',
         message: err?.error?.message || 'Error al deshabilitar.',
         confirmText: 'Entendido',
         cancelText: '',
         variant: 'warning'
-      })
-    });
+      });
+    }
   }
 
   initials(name?: string): string {
@@ -52,10 +52,16 @@ export class AreaListComponent implements OnInit {
     return name.split(' ').filter(Boolean).slice(0, 2).map(n => n[0].toUpperCase()).join('');
   }
 
-  onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
-  onStatusChange(e: Event): void { this.store.setStatus((e.target as HTMLSelectElement).value as any); }
+  onSearch(e: Event): void {
+    this.store.setSearch((e.target as HTMLInputElement).value);
+  }
+
+  onStatusChange(e: Event): void {
+    const v = (e.target as HTMLSelectElement).value as 'ALL' | 'ACTIVE' | 'INACTIVE';
+    this.store.setStatus(v);
+  }
+
   onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
+    this.store.setPageEvent(e);
   }
 }

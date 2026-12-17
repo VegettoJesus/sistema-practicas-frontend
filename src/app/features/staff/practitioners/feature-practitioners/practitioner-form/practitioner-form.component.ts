@@ -2,7 +2,6 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { PractitionersApiService } from '../../data-access/practitioners-api.service';
@@ -97,63 +96,63 @@ export class PractitionerFormComponent implements OnInit {
     }
   }
 
-  private loadEditModeData(id: string): void {
-    this.loading.set(true);
-    this.errorMessage = null;
+  private async loadEditModeData(id: string): Promise<void> {
+  this.loading.set(true);
+  this.errorMessage = null;
 
-    forkJoin({
-      users: this.catalog.getUsers(),
-      universities: this.catalog.getUniversidades(),
-      institutes: this.catalog.getInstitutos(),
-      careers: this.catalog.getCarreras(),
-      practitioner: this.practitionerService.getById(id),
-      takenUserIds: this.practitionerService.getRegistredUserIds()
-    }).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: ({ users, universities, institutes, careers, practitioner, takenUserIds }) => {
-        this.applyCatalogs(
-          users,
-          universities,
-          institutes,
-          careers,
-          practitioner.supervisorId ?? null,
-          takenUserIds,
-          practitioner.usuarioId
-        );
-        queueMicrotask(() => this.patchPractitioner(practitioner));
-      },
-      error: err => {
-        console.error('Error cargando datos:', err);
-        this.errorMessage = 'No se pudieron cargar los datos del practicante.';
-      }
-    });
+  try {
+    const [users, universities, institutes, careers, practitioner, takenUserIds] =
+      await Promise.all([
+        this.catalog.getUsers(),
+        this.catalog.getUniversidades(),
+        this.catalog.getInstitutos(),
+        this.catalog.getCarreras(),
+        this.practitionerService.getById(id),
+        this.practitionerService.getRegistredUserIds()
+      ]);
+
+    this.applyCatalogs(
+      users,
+      universities,
+      institutes,
+      careers,
+      practitioner.supervisorId ?? null,
+      takenUserIds,
+      practitioner.usuarioId
+    );
+    queueMicrotask(() => this.patchPractitioner(practitioner));
+  } catch (err) {
+    console.error('Error cargando datos:', err);
+    this.errorMessage = 'No se pudieron cargar los datos del practicante.';
+  } finally {
+    this.loading.set(false);
   }
+}
 
-  private loadCatalogs(): void {
+  private async loadCatalogs(): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    forkJoin({
-      users: this.catalog.getUsers(),
-      universities: this.catalog.getUniversidades(),
-      institutes: this.catalog.getInstitutos(),
-      careers: this.catalog.getCarreras(),
-      takenUserIds: this.practitionerService.getRegistredUserIds()
-    }).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: ({ users, universities, institutes, careers, takenUserIds }) => {
-        this.applyCatalogs(
-          users, universities, institutes, careers,
-          null, takenUserIds
-        );
-      },
-      error: err => {
-        console.error('Error cargando catálogos:', err);
-        this.errorMessage = 'No se pudieron cargar los catálogos.';
-      }
-    });
+    try {
+      const [users, universities, institutes, careers, takenUserIds] =
+        await Promise.all([
+          this.catalog.getUsers(),
+          this.catalog.getUniversidades(),
+          this.catalog.getInstitutos(),
+          this.catalog.getCarreras(),
+          this.practitionerService.getRegistredUserIds()
+        ]);
+
+      this.applyCatalogs(
+        users, universities, institutes, careers,
+        null, takenUserIds
+      );
+    } catch (err) {
+      console.error('Error cargando catálogos:', err);
+      this.errorMessage = 'No se pudieron cargar los catálogos.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   private applyCatalogs(
@@ -223,7 +222,8 @@ export class PractitionerFormComponent implements OnInit {
     }
   }
 
-  submit(): void {
+  
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -253,21 +253,19 @@ export class PractitionerFormComponent implements OnInit {
       contactoEmergenciaParentesco: raw.contactoEmergenciaParentesco
     };
 
-    const request = this.isEditMode && this.practitionerId
-      ? this.practitionerService.update(this.practitionerId, payload)
-      : this.practitionerService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/practitioners']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar el practicante.';
+    try {
+      if (this.isEditMode && this.practitionerId) {
+        await this.practitionerService.update(this.practitionerId, payload);
+      } else {
+        await this.practitionerService.create(payload);
       }
-    });
+      this.router.navigate(['/staff/practitioners']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar el practicante.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   userRolesLabel(u: UsuarioSummary): string {

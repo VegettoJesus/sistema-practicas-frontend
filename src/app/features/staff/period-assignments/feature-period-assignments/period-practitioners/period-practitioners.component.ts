@@ -1,7 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import { PeriodAssignmentsStore } from '../../data-access/period-assignments-store.service';
 import { PractitionerPeriod } from '../../data-access/practitioner-period.model';
@@ -20,7 +19,7 @@ import { Practitioner } from '@staff/practitioners';
   templateUrl: './period-practitioners.component.html',
   styleUrl: './period-practitioners.component.scss'
 })
-export class PeriodPractitionersComponent implements OnInit {
+export class PeriodPractitionersComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmDialog = inject(ConfirmDialogService);
@@ -29,35 +28,33 @@ export class PeriodPractitionersComponent implements OnInit {
   saving = signal(false);
   errorMessage = signal<string | null>(null);
 
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
+  private readonly hasPeriodId = !!this.route.snapshot.paramMap.get('id');
+
+  constructor() {
+    if (!this.hasPeriodId) {
       this.router.navigate(['/staff/periods']);
-      return;
     }
-    this.store.load();
   }
 
   onSelectPractitioner(e: Event): void {
     this.store.setSelectedPractitioner((e.target as HTMLSelectElement).value);
   }
 
-  assign(): void {
+  async assign(): Promise<void> {
     const pid = this.store.selectedPractitionerId();
     if (!pid) return;
 
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    this.store.assign(pid).pipe(
-      finalize(() => this.saving.set(false))
-    ).subscribe({
-      next: assignment => this.store.addAssignment(assignment),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo asignar.');
-      }
-    });
+    try {
+      await this.store.assign(pid);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo asignar.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async unassign(assignment: PractitionerPeriod): Promise<void> {
@@ -72,10 +69,11 @@ export class PeriodPractitionersComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.unassign(assignment.id).subscribe({
-      next: () => this.store.markUnassigned(assignment.id),
-      error: err => console.error(err)
-    });
+    try {
+      await this.store.unassign(assignment.id);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   formatDate(date?: string): string {

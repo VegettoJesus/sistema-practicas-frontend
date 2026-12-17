@@ -1,40 +1,45 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import { Role, RoleDTO, RolePayload } from './role.model';
 import { toRoleModel, toRoleDTO } from '../util/role.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class RolesApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/roles';
+  private apiUrl = `${environment.apiUrl}/roles`;
 
-  list(): Observable<Role[]> {
-    return this.http.get<RoleDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toRoleModel)));
+  async list(): Promise<Role[]> {
+    const dtos = await firstValueFrom(this.http.get<RoleDTO[]>(this.apiUrl));
+    return dtos.map(toRoleModel);
   }
 
-  listStaff(): Observable<Role[]> {
-    return this.http.get<RoleDTO[]>(`${this.apiUrl}/staff`)
-      .pipe(map(dtos => dtos.map(toRoleModel)));
+  async listStaff(): Promise<Role[]> {
+    const dtos = await firstValueFrom(this.http.get<RoleDTO[]>(`${this.apiUrl}/staff`));
+    return dtos.map(toRoleModel);
   }
 
-  getById(id: string): Observable<Role> {
-    return this.http.get<RoleDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toRoleModel));
+  async getById(id: string): Promise<Role> {
+    const dto = await firstValueFrom(this.http.get<RoleDTO>(`${this.apiUrl}/${id}`));
+    return toRoleModel(dto);
   }
 
-  create(payload: RolePayload): Observable<Role> {
-    return this.http.post<RoleDTO>(this.apiUrl, toRoleDTO(payload))
-      .pipe(map(toRoleModel));
+  async create(payload: RolePayload): Promise<Role> {
+    const dto = await firstValueFrom(
+      this.http.post<RoleDTO>(this.apiUrl, toRoleDTO(payload))
+    );
+    return toRoleModel(dto);
   }
 
-  update(id: string, payload: RolePayload): Observable<Role> {
-    return this.http.put<RoleDTO>(`${this.apiUrl}/${id}`, toRoleDTO(payload))
-      .pipe(map(toRoleModel));
+  async update(id: string, payload: RolePayload): Promise<Role> {
+    const dto = await firstValueFrom(
+      this.http.put<RoleDTO>(`${this.apiUrl}/${id}`, toRoleDTO(payload))
+    );
+    return toRoleModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

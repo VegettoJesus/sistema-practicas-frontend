@@ -1,26 +1,27 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import { CatalogItem, UsuarioSummary } from './catalog.model';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogApiService {
   private http = inject(HttpClient);
-  private base = 'http://localhost:8080/api';
+  private base = environment.apiUrl;
 
-  getUniversidades(): Observable<CatalogItem[]> {
-    return this.http.get<CatalogItem[]>(`${this.base}/universidades`);
+  async getUniversidades(): Promise<CatalogItem[]> {
+    return firstValueFrom(this.http.get<CatalogItem[]>(`${this.base}/universidades`));
   }
 
-  getCarreras(): Observable<CatalogItem[]> {
-    return this.http.get<CatalogItem[]>(`${this.base}/carreras`);
+  async getCarreras(): Promise<CatalogItem[]> {
+    return firstValueFrom(this.http.get<CatalogItem[]>(`${this.base}/carreras`));
   }
 
-  getUsers(): Observable<UsuarioSummary[]> {
-    return this.http.get<UsuarioSummary[]>(`${this.base}/usuarios`);
+  async getUsers(): Promise<UsuarioSummary[]> {
+    return firstValueFrom(this.http.get<UsuarioSummary[]>(`${this.base}/usuarios`));
   }
 
-  getInstitutos(): Observable<CatalogItem[]> {
-    return this.http.get<CatalogItem[]>(`${this.base}/institutos`);
+  async getInstitutos(): Promise<CatalogItem[]> {
+    return firstValueFrom(this.http.get<CatalogItem[]>(`${this.base}/institutos`));
   }
 }

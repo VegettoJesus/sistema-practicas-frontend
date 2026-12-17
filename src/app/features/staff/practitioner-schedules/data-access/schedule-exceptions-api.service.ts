@@ -1,32 +1,41 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import {
   ScheduleException, ScheduleExceptionDTO, ScheduleExceptionPayload
 } from './schedule.model';
-import { toScheduleExceptionModel, toScheduleExceptionDTO } from '../util/schedule-exception.mapper';
+import {
+  toScheduleExceptionModel, toScheduleExceptionDTO
+} from '../util/schedule-exception.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class ScheduleExceptionsApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/horarios-excepciones';
+  private apiUrl = `${environment.apiUrl}/horarios-excepciones`;
 
-  listByPractitioner(practitionerId: string): Observable<ScheduleException[]> {
-    return this.http.get<ScheduleExceptionDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
-      .pipe(map(dtos => dtos.map(toScheduleExceptionModel)));
+  async listByPractitioner(practitionerId: string): Promise<ScheduleException[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<ScheduleExceptionDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
+    );
+    return dtos.map(toScheduleExceptionModel);
   }
 
-  create(payload: ScheduleExceptionPayload): Observable<ScheduleException> {
-    return this.http.post<ScheduleExceptionDTO>(this.apiUrl, toScheduleExceptionDTO(payload))
-      .pipe(map(toScheduleExceptionModel));
+  async create(payload: ScheduleExceptionPayload): Promise<ScheduleException> {
+    const dto = await firstValueFrom(
+      this.http.post<ScheduleExceptionDTO>(this.apiUrl, toScheduleExceptionDTO(payload))
+    );
+    return toScheduleExceptionModel(dto);
   }
 
-  update(id: string, payload: ScheduleExceptionPayload): Observable<ScheduleException> {
-    return this.http.put<ScheduleExceptionDTO>(`${this.apiUrl}/${id}`, toScheduleExceptionDTO(payload))
-      .pipe(map(toScheduleExceptionModel));
+  async update(id: string, payload: ScheduleExceptionPayload): Promise<ScheduleException> {
+    const dto = await firstValueFrom(
+      this.http.put<ScheduleExceptionDTO>(`${this.apiUrl}/${id}`, toScheduleExceptionDTO(payload))
+    );
+    return toScheduleExceptionModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

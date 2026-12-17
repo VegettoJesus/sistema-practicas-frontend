@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -24,26 +24,19 @@ import { formatDate, formatTime, formatMinutes } from '../../util/attendance-sta
   templateUrl: './attendance-list.component.html',
   styleUrl: './attendance-list.component.scss'
 })
-export class AttendanceListComponent implements OnInit {
+export class AttendanceListComponent {
   protected readonly store = inject(AttendancesStore);
   private justificationDialog = inject(JustificationDialogService);
   private confirmDialog = inject(ConfirmDialogService);
 
   readonly statuses = ATTENDANCE_STATUSES;
-
   readonly formatDate = formatDate;
   readonly formatTime = formatTime;
   readonly formatMinutes = formatMinutes;
 
   readonly paginated = computed(() =>
-    paginate(
-      this.store.filtered(),
-      this.store.currentPage(),
-      this.store.pageSize()
-    )
+    paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize())
   );
-
-  ngOnInit(): void { this.store.load(); }
 
   openJustificationDialog(a: Attendance): void {
     const existing = this.store.justificationFor(a);
@@ -52,7 +45,7 @@ export class AttendanceListComponent implements OnInit {
       attendanceDate: a.date,
       practitionerName: a.practitionerName,
       existing,
-      onSuccess: () => this.store.load()
+      onSuccess: () => this.store.reload()
     });
   }
 
@@ -65,10 +58,11 @@ export class AttendanceListComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.remove(a.id).subscribe({
-      next: () => this.store.markRemoved(a.id),
-      error: err => console.error(err)
-    });
+    try {
+      await this.store.remove(a.id);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
@@ -77,8 +71,5 @@ export class AttendanceListComponent implements OnInit {
   onDateToChange(e: Event): void { this.store.setDateTo((e.target as HTMLInputElement).value || ''); }
   clearDates(): void { this.store.clearDates(); }
   setTodayRange(): void { this.store.setTodayRange(); }
-  onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
-  }
+  onPageChange(e: PageEvent): void { this.store.setPageEvent(e); }
 }

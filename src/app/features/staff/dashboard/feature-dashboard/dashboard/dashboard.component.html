@@ -22,6 +22,7 @@
   @if (store.error(); as err) {
     <div class="dashboard__error">
       <i class="bi bi-exclamation-triangle"></i> {{ err }}
+      <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
     </div>
   }
 

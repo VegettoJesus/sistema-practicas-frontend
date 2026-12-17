@@ -1,70 +1,88 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import {
-  PractitionerDocument, PractitionerDocumentDTO, PractitionerDocumentPayload
+  PractitionerDocument,
+  PractitionerDocumentDTO,
+  PractitionerDocumentPayload
 } from './practitioner-document.model';
 import { toDocumentModel, toDocumentDTO } from '../util/practitioner-document.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class PractitionerDocumentsApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/documentos-practicante';
+  private apiUrl = `${environment.apiUrl}/documentos-practicante`;
 
-  list(): Observable<PractitionerDocument[]> {
-    return this.http.get<PractitionerDocumentDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toDocumentModel)));
+  async list(): Promise<PractitionerDocument[]> {
+    const dtos = await firstValueFrom(this.http.get<PractitionerDocumentDTO[]>(this.apiUrl));
+    return dtos.map(toDocumentModel);
   }
 
-  listByPractitioner(practitionerId: string): Observable<PractitionerDocument[]> {
-    return this.http.get<PractitionerDocumentDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
-      .pipe(map(dtos => dtos.map(toDocumentModel)));
+  async listByPractitioner(practitionerId: string): Promise<PractitionerDocument[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<PractitionerDocumentDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
+    );
+    return dtos.map(toDocumentModel);
   }
 
-  getById(id: string): Observable<PractitionerDocument> {
-    return this.http.get<PractitionerDocumentDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toDocumentModel));
+  async getById(id: string): Promise<PractitionerDocument> {
+    const dto = await firstValueFrom(this.http.get<PractitionerDocumentDTO>(`${this.apiUrl}/${id}`));
+    return toDocumentModel(dto);
   }
 
-  create(payload: PractitionerDocumentPayload): Observable<PractitionerDocument> {
-    return this.http.post<PractitionerDocumentDTO>(this.apiUrl, toDocumentDTO(payload))
-      .pipe(map(toDocumentModel));
+  async create(payload: PractitionerDocumentPayload): Promise<PractitionerDocument> {
+    const dto = await firstValueFrom(
+      this.http.post<PractitionerDocumentDTO>(this.apiUrl, toDocumentDTO(payload))
+    );
+    return toDocumentModel(dto);
   }
 
-  update(id: string, payload: PractitionerDocumentPayload): Observable<PractitionerDocument> {
-    return this.http.put<PractitionerDocumentDTO>(`${this.apiUrl}/${id}`, toDocumentDTO(payload))
-      .pipe(map(toDocumentModel));
+  async update(id: string, payload: PractitionerDocumentPayload): Promise<PractitionerDocument> {
+    const dto = await firstValueFrom(
+      this.http.put<PractitionerDocumentDTO>(`${this.apiUrl}/${id}`, toDocumentDTO(payload))
+    );
+    return toDocumentModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 
-  upload(practitionerId: string, documentTypeId: string, file: File): Observable<PractitionerDocument> {
+  async upload(practitionerId: string, documentTypeId: string, file: File): Promise<PractitionerDocument> {
     const formData = new FormData();
     formData.append('practicanteId', practitionerId);
     formData.append('tipoDocumentoId', documentTypeId);
     formData.append('file', file);
-    return this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/upload`, formData)
-      .pipe(map(toDocumentModel));
+    const dto = await firstValueFrom(
+      this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/upload`, formData)
+    );
+    return toDocumentModel(dto);
   }
 
-  replaceFile(id: string, file: File, active?: boolean): Observable<PractitionerDocument> {
+  async replaceFile(id: string, file: File, active?: boolean): Promise<PractitionerDocument> {
     const formData = new FormData();
     formData.append('file', file);
     if (active !== undefined) formData.append('activo', String(active));
-    return this.http.put<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/replace-file`, formData)
-      .pipe(map(toDocumentModel));
+    const dto = await firstValueFrom(
+      this.http.put<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/replace-file`, formData)
+    );
+    return toDocumentModel(dto);
   }
 
-  approve(id: string): Observable<PractitionerDocument> {
-    return this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/aprobar`, {})
-      .pipe(map(toDocumentModel));
+  async approve(id: string): Promise<PractitionerDocument> {
+    const dto = await firstValueFrom(
+      this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/aprobar`, {})
+    );
+    return toDocumentModel(dto);
   }
 
-  reject(id: string, comment: string): Observable<PractitionerDocument> {
+  async reject(id: string, comment: string): Promise<PractitionerDocument> {
     const params = new HttpParams().set('comentario', comment);
-    return this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/rechazar`, {}, { params })
-      .pipe(map(toDocumentModel));
+    const dto = await firstValueFrom(
+      this.http.post<PractitionerDocumentDTO>(`${this.apiUrl}/${id}/rechazar`, {}, { params })
+    );
+    return toDocumentModel(dto);
   }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -7,7 +7,9 @@ import { ConfirmDialogService, PageEvent } from '@shared/data-access';
 
 import { CalendarStore } from '../../data-access/calendar-store.service';
 import {
-  CalendarEntry, CALENDAR_DAY_TYPES, CALENDAR_MONTHS
+  CalendarEntry,
+  CALENDAR_DAY_TYPES,
+  CALENDAR_MONTHS
 } from '../../data-access/calendar.model';
 import {
   CalendarDayTypeBadgeComponent,
@@ -27,18 +29,25 @@ import {
   templateUrl: './calendar-list.component.html',
   styleUrl: './calendar-list.component.scss'
 })
-export class CalendarListComponent implements OnInit {
+export class CalendarListComponent {
   protected readonly store = inject(CalendarStore);
   private confirmDialog = inject(ConfirmDialogService);
 
   readonly dayTypes = CALENDAR_DAY_TYPES;
-  readonly months = CALENDAR_MONTHS.map(m => ({ value: String(m.value).padStart(2, '0'), label: m.label }));
+  readonly months = CALENDAR_MONTHS.map(m => ({
+    value: String(m.value).padStart(2, '0'),
+    label: m.label
+  }));
+
+  readonly monthSelectValue = computed(() => {
+    const m = this.store.monthFilter();
+    if (m === 'ALL') return 'ALL';
+    return m.substring(5, 7);
+  });
 
   readonly paginated = computed(() =>
     paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize())
   );
-
-  ngOnInit(): void { this.store.load(); }
 
   async remove(e: CalendarEntry): Promise<void> {
     const ok = await this.confirmDialog.confirm({
@@ -49,21 +58,29 @@ export class CalendarListComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.remove(e.id).subscribe({
-      next: () => this.store.markRemoved(e.id),
-      error: err => console.error(err)
-    });
+    try {
+      await this.store.remove(e.id);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
-  onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
-  onTypeChange(e: Event): void { this.store.setDayType((e.target as HTMLSelectElement).value); }
+  onSearch(e: Event): void {
+    this.store.setSearch((e.target as HTMLInputElement).value);
+  }
+
+  onTypeChange(e: Event): void {
+    this.store.setDayType((e.target as HTMLSelectElement).value);
+  }
+
   onMonthChange(e: Event): void {
     const v = (e.target as HTMLSelectElement).value;
     if (v === 'ALL') this.store.setMonth('ALL');
     else this.store.setMonth(`${new Date().getFullYear()}-${v}`);
   }
+
   onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
+    this.store.setPageEvent(e);
   }
+
 }

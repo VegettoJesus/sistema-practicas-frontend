@@ -1,19 +1,16 @@
 import { Component, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, switchMap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { EvaluationsApiService } from '../../data-access/evaluations-api.service';
 import { NotesApiService } from '../../data-access/notes-api.service';
+import { EvaluationsStore } from '../../data-access/evaluations-store.service';
 import { Evaluation } from '../../data-access/evaluation.model';
 import { Note } from '../../data-access/note.model';
 
-import {
-  evaluationStatusLabel,
-  evaluationStatusColor,
-  canEdit
-} from '../../util/evaluation-status.util';
+import { canEdit } from '../../util/evaluation-status.util';
 
 import {
   calculateWeightedAverage,
@@ -27,7 +24,6 @@ import { EvaluationStatusPillComponent } from '../../ui';
 
 import { CriteriaApiService, Criterion } from '@staff/criteria';
 import { UsersApiService } from '@staff/users';
-
 import { PractitionersApiService, Practitioner } from '@staff/practitioners';
 
 interface CriterionGroup {
@@ -52,11 +48,11 @@ export class EvaluationDetailComponent implements OnInit {
   private router = inject(Router);
   private evaluationService = inject(EvaluationsApiService);
   private noteService = inject(NotesApiService);
+  private store = inject(EvaluationsStore);
   private criterionService = inject(CriteriaApiService);
   private practitionerService = inject(PractitionersApiService);
-  private confirmDialog = inject(ConfirmDialogService);
-  private fb = inject(FormBuilder);
   private userService = inject(UsersApiService);
+  private confirmDialog = inject(ConfirmDialogService);
 
   evaluationId: string | null = null;
 
@@ -130,8 +126,6 @@ export class EvaluationDetailComponent implements OnInit {
 
   formatAverage = formatAverage;
   formatWeight = formatWeight;
-  statusLabel = evaluationStatusLabel;
-  statusColor = evaluationStatusColor;
 
   ngOnInit(): void {
     this.evaluationId = this.route.snapshot.paramMap.get('id');
@@ -142,61 +136,36 @@ export class EvaluationDetailComponent implements OnInit {
     this.load();
   }
 
-  private load(): void {
+  private async load(): Promise<void> {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.evaluationService.getById(this.evaluationId!).subscribe({
-      next: evaluation => {
-        this.evaluation.set(evaluation);
+    try {
+      const evaluation = await this.evaluationService.getById(this.evaluationId!);
+      this.evaluation.set(evaluation);
 
-        forkJoin({
-          notes: this.noteService.listByEvaluation(this.evaluationId!),
-          practitioner: this.practitionerService.getById(evaluation.practitionerId)
-        }).subscribe({
-          next: ({ notes, practitioner }) => {
-            this.existingNotes.set(notes);
-            this.practitioner.set(practitioner);
+      const [notes, practitioner] = await Promise.all([
+        this.noteService.listByEvaluation(this.evaluationId!),
+        this.practitionerService.getById(evaluation.practitionerId)   
+      ]);
 
-            this.userService.getById(practitioner.usuarioId).subscribe({
-              next: user => {
-                const areaId = user.areaId;
-                const req$ = areaId
-                  ? this.criterionService.listByArea(areaId)
-                  : this.criterionService.listGlobal();
+      this.existingNotes.set(notes);
+      this.practitioner.set(practitioner);
 
-                req$.subscribe({
-                  next: criteria => {
-                    this.allCriteria.set(criteria.filter(c => c.active));
-                    this.loading.set(false);
-                  },
-                  error: err => {
-                    console.error(err);
-                    this.errorMessage.set('No se pudieron cargar los criterios.');
-                    this.loading.set(false);
-                  }
-                });
-              },
-              error: err => {
-                console.error(err);
-                this.errorMessage.set('No se pudo cargar el usuario del practicante.');
-                this.loading.set(false);
-              }
-            });
-          },
-          error: err => {
-            console.error(err);
-            this.errorMessage.set('No se pudo cargar el detalle.');
-            this.loading.set(false);
-          }
-        });
-      },
-      error: err => {
-        console.error(err);
-        this.errorMessage.set('No se pudo cargar la evaluación.');
-        this.loading.set(false);
-      }
-    });
+      const user = await this.userService.getById(practitioner.usuarioId);   
+      const areaId = user.areaId;
+
+      const criteria = areaId
+        ? await this.criterionService.listByArea(areaId)
+        : await this.criterionService.listGlobal();
+
+      this.allCriteria.set(criteria.filter(c => c.active));
+    } catch (err) {
+      console.error(err);
+      this.errorMessage.set('No se pudo cargar el detalle.');
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   onScoreChange(criterionId: string, event: Event): void {
@@ -219,7 +188,7 @@ export class EvaluationDetailComponent implements OnInit {
     return this.scoresDraft().get(criterionId) ?? null;
   }
 
-  saveAll(): void {
+  async saveAll(): Promise<void> {
     if (!this.evaluationId) return;
 
     const draft = this.scoresDraft();
@@ -238,18 +207,16 @@ export class EvaluationDetailComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    this.noteService.saveBulk(this.evaluationId, items).pipe(
-      finalize(() => this.saving.set(false))
-    ).subscribe({
-      next: notes => {
-        this.existingNotes.set(notes);
-        this.load();
-      },
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudieron guardar las notas.');
-      }
-    });
+    try {
+      await this.noteService.saveBulk(this.evaluationId, items);
+      this.store.reload();  
+      await this.load();   
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudieron guardar las notas.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async finalize(): Promise<void> {
@@ -281,16 +248,17 @@ export class EvaluationDetailComponent implements OnInit {
       })
       .map(c => ({ criterionId: c.id, score: draft.get(c.id)! }));
 
-    this.noteService.saveBulk(this.evaluationId, items).pipe(
-      switchMap(() => this.evaluationService.finalize(this.evaluationId!)),
-      finalize(() => this.finalizing.set(false))
-    ).subscribe({
-      next: () => this.load(),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo finalizar.');
-      }
-    });
+    try {
+      await this.noteService.saveBulk(this.evaluationId, items);
+      await this.evaluationService.finalize(this.evaluationId);
+      this.store.reload();
+      await this.load();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo finalizar.');
+    } finally {
+      this.finalizing.set(false);
+    }
   }
 
   async annul(): Promise<void> {
@@ -304,26 +272,32 @@ export class EvaluationDetailComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.evaluationService.annul(this.evaluationId).subscribe({
-      next: () => this.load(),
-      error: err => this.errorMessage.set(err?.error?.message || 'No se pudo anular.')
-    });
+    try {
+      await this.evaluationService.annul(this.evaluationId);
+      this.store.reload();
+      await this.load();
+    } catch (err: any) {
+      this.errorMessage.set(err?.error?.message || 'No se pudo anular.');
+    }
   }
 
-  deleteEvaluation(): void {
+  async deleteEvaluation(): Promise<void> {
     if (!this.evaluationId) return;
 
-    this.confirmDialog.confirm({
+    const ok = await this.confirmDialog.confirm({
       title: '¿Eliminar evaluación?',
       message: 'Se eliminará la evaluación y sus notas.',
       confirmText: 'Eliminar',
       variant: 'danger'
-    }).then(ok => {
-      if (!ok) return;
-      this.evaluationService.remove(this.evaluationId!).subscribe({
-        next: () => this.router.navigate(['/staff/evaluations']),
-        error: err => console.error(err)
-      });
     });
+    if (!ok) return;
+
+    try {
+      await this.evaluationService.remove(this.evaluationId);
+      this.store.reload();
+      this.router.navigate(['/staff/evaluations']);
+    } catch (err) {
+      console.error(err);
+    }
   }
 }

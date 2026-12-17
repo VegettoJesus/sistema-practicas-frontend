@@ -2,9 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import { UniversitiesApiService } from '../../data-access/universities-api.service';
+import { UniversityPayload } from '../../data-access/university.model';
 
 @Component({
   selector: 'app-university-form',
@@ -44,34 +44,27 @@ export class UniversityFormComponent implements OnInit {
     }
   }
 
-  private loadUniversity(id: string): void {
+  private async loadUniversity(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    this.universityService.getById(id).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: u => {
-        try {
-          this.form.patchValue({
-            name: u.name ?? '',
-            acronyms: u.acronyms ?? '',
-            management: u.management ?? null,
-            active: u.active ?? true
-          });
-        } catch (e) {
-          console.error('Error en patchValue:', e);
-          this.errorMessage = 'Los datos llegaron pero no se pudieron mostrar.';
-        }
-      },
-      error: err => {
-        console.error('Error en getById:', err);
-        this.errorMessage = 'No se pudo cargar la universidad.';
-      }
-    });
+    try {
+      const u = await this.universityService.getById(id);
+      this.form.patchValue({
+        name: u.name ?? '',
+        acronyms: u.acronyms ?? '',
+        management: u.management ?? null,
+        active: u.active ?? true
+      });
+    } catch (err) {
+      console.error('Error en getById:', err);
+      this.errorMessage = 'No se pudo cargar la universidad.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -80,23 +73,21 @@ export class UniversityFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage = null;
 
-    const payload = this.form.getRawValue() as any;
+    const payload = this.form.getRawValue() as UniversityPayload;
 
-    const request = this.isEditMode && this.universityId
-      ? this.universityService.update(this.universityId, payload)
-      : this.universityService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/universities']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar la universidad.';
+    try {
+      if (this.isEditMode && this.universityId) {
+        await this.universityService.update(this.universityId, payload);
+      } else {
+        await this.universityService.create(payload);
       }
-    });
+      this.router.navigate(['/staff/universities']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar la universidad.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void { this.router.navigate(['/staff/universities']); }

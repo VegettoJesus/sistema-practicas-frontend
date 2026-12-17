@@ -1,34 +1,37 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import { LoginRequest, LoginResponse } from '../models/auth.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/auth'; 
+  private apiUrl = `${environment.apiUrl}/auth`;
 
-  loginStaff(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials).pipe(
-      tap(res => this.saveSession(res))
+  async loginStaff(credentials: LoginRequest): Promise<LoginResponse> {
+    const res = await firstValueFrom(
+      this.http.post<LoginResponse>(`${this.apiUrl}/login`, credentials)
     );
+    this.saveSession(res);
+    return res;
   }
 
-  loginPracticante(credentials: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/login-practicante`, credentials).pipe(
-      tap(res => this.saveSession(res))
+  async loginPracticante(credentials: LoginRequest): Promise<LoginResponse> {
+    const res = await firstValueFrom(
+      this.http.post<LoginResponse>(`${this.apiUrl}/login-practicante`, credentials)
     );
+    this.saveSession(res);
+    return res;
   }
 
-  private saveSession(res: LoginResponse) {
+  private saveSession(res: LoginResponse): void {
     localStorage.setItem('token', res.token);
     localStorage.setItem('email', res.email);
-    localStorage.setItem('roles', JSON.stringify(res.roles));
+    localStorage.setItem('roles', JSON.stringify(res.roles ?? []));
   }
 
-  logout() {
+  logout(): void {
     localStorage.clear();
   }
 
@@ -42,7 +45,7 @@ export class AuthService {
 
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
-      const exp = payload.exp * 1000; 
+      const exp = payload.exp * 1000;
       return Date.now() < exp;
     } catch {
       return false;
@@ -50,14 +53,13 @@ export class AuthService {
   }
 
   getRoles(): string[] {
-    const roles = localStorage.getItem('roles');
-    if (!roles) return [];
+    const raw = localStorage.getItem('roles');
+    if (!raw) return [];
     try {
-      const parsed = JSON.parse(roles);
+      const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   }
-  
 }

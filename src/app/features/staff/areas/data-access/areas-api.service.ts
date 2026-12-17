@@ -1,35 +1,45 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '@env';
 import { Area, AreaDTO, AreaPayload } from './area.model';
 import { toAreaModel, toAreaDTO } from '../util/area.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class AreasApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/areas';
+  
+  private apiUrl = `${environment.apiUrl}/areas`;
 
-  list(): Observable<Area[]> {
-    return this.http.get<AreaDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toAreaModel)));
+  readonly areasResource = httpResource<AreaDTO[]>(() => ({
+    url: this.apiUrl
+  }));
+
+  async list(): Promise<Area[]> {
+    const dtos = await firstValueFrom(this.http.get<AreaDTO[]>(this.apiUrl));
+    return dtos.map(toAreaModel);
   }
 
-  getById(id: string): Observable<Area> {
-    return this.http.get<AreaDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toAreaModel));
+  async getById(id: string): Promise<Area> {
+    const dto = await firstValueFrom(this.http.get<AreaDTO>(`${this.apiUrl}/${id}`));
+    return toAreaModel(dto);
   }
 
-  create(payload: AreaPayload): Observable<Area> {
-    return this.http.post<AreaDTO>(this.apiUrl, toAreaDTO(payload))
-      .pipe(map(toAreaModel));
+  async create(payload: AreaPayload): Promise<Area> {
+    const dto = await firstValueFrom(
+      this.http.post<AreaDTO>(this.apiUrl, toAreaDTO(payload))
+    );
+    return toAreaModel(dto);
   }
 
-  update(id: string, payload: AreaPayload): Observable<Area> {
-    return this.http.put<AreaDTO>(`${this.apiUrl}/${id}`, toAreaDTO(payload))
-      .pipe(map(toAreaModel));
+  async update(id: string, payload: AreaPayload): Promise<Area> {
+    const dto = await firstValueFrom(
+      this.http.put<AreaDTO>(`${this.apiUrl}/${id}`, toAreaDTO(payload))
+    );
+    return toAreaModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

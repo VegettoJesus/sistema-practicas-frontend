@@ -2,11 +2,13 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 import { SchedulesStore } from '../../data-access/schedules-store.service';
 import {
   DAYS_OF_WEEK, EXCEPTION_TYPES, ExceptionType,
-  Schedule, ScheduleException
+  Schedule, ScheduleException,
+  SchedulePayload, ScheduleExceptionPayload
 } from '../../data-access/schedule.model';
 import {
   dayLabel, exceptionTypeLabel, typeNeedsHours,
@@ -15,7 +17,8 @@ import {
 import {
   DayPillComponent, ExceptionTypeBadgeComponent, ScheduleStatusPillComponent
 } from '../../ui';
-import { ConfirmDialogService } from '@shared/data-access';
+import { ConfirmDialogService, PageEvent } from '@shared/data-access';
+import { PaginationComponent } from '@shared/ui';
 
 type Tab = 'schedules' | 'exceptions';
 
@@ -24,7 +27,8 @@ type Tab = 'schedules' | 'exceptions';
   standalone: true,
   imports: [
     CommonModule, ReactiveFormsModule, RouterLink,
-    DayPillComponent, ExceptionTypeBadgeComponent, ScheduleStatusPillComponent
+    DayPillComponent, ExceptionTypeBadgeComponent, ScheduleStatusPillComponent,
+    PaginationComponent
   ],
   templateUrl: './schedule-page.component.html',
   styleUrl: './schedule-page.component.scss'
@@ -71,17 +75,21 @@ export class SchedulePageComponent implements OnInit {
     active: [true]
   });
 
+  private readonly exceptionTypeSignal = toSignal(
+    this.exceptionForm.get('type')!.valueChanges,
+    { initialValue: 'LIBRE' as ExceptionType }
+  );
+
   currentExceptionNeedsHours = computed(() =>
-    typeNeedsHours(this.exceptionForm.get('type')?.value as ExceptionType)
+    typeNeedsHours(this.exceptionTypeSignal() as ExceptionType)
   );
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
+    if (!this.store.practitionerId) {
       this.router.navigate(['/staff/practitioners']);
       return;
     }
-    this.store.loadAll();
+    this.store.loadPractitioner();
   }
 
   switchTab(tab: Tab): void { this.activeTab.set(tab); }
@@ -117,11 +125,17 @@ export class SchedulePageComponent implements OnInit {
     this.editingScheduleId.set(null);
   }
 
-  saveSchedule(): void {
+  async saveSchedule(): Promise<void> {
     if (this.scheduleForm.invalid) {
       this.scheduleForm.markAllAsTouched();
       return;
     }
+
+    if (!this.store.practitionerId) {
+      this.errorMessage.set('No se pudo determinar el practicante.');
+      return;
+    }
+
     const raw = this.scheduleForm.getRawValue();
 
     if (raw.endTime! <= raw.startTime!) {
@@ -132,28 +146,25 @@ export class SchedulePageComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    const payload: any = {
-      practitionerId: this.store.practitionerId,
-      dayOfWeek: raw.dayOfWeek,
+    const payload: SchedulePayload = {
+      practitionerId: this.store.practitionerId,   
+      dayOfWeek: raw.dayOfWeek!,
       startTime: toApiTime(raw.startTime!),
       endTime: toApiTime(raw.endTime!),
-      validFrom: raw.validFrom,
+      validFrom: raw.validFrom!,
       validUntil: raw.validUntil || null,
-      active: raw.active
+      active: raw.active ?? true
     };
 
-    this.store.saveSchedule(payload, this.editingScheduleId()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.closeScheduleModal();
-        this.store.loadAll();
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage.set(err?.error?.message || 'No se pudo guardar el horario.');
-      }
-    });
+    try {
+      await this.store.saveSchedule(payload, this.editingScheduleId());
+      this.closeScheduleModal();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo guardar el horario.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async deleteSchedule(s: Schedule): Promise<void> {
@@ -165,10 +176,11 @@ export class SchedulePageComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.removeSchedule(s.id).subscribe({
-      next: () => this.store.markScheduleRemoved(s.id),
-      error: err => console.error(err)
-    });
+    try {
+      await this.store.removeSchedule(s.id);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   openExceptionModal(exception?: ScheduleException): void {
@@ -202,11 +214,17 @@ export class SchedulePageComponent implements OnInit {
     this.editingExceptionId.set(null);
   }
 
-  saveException(): void {
+  async saveException(): Promise<void> {
     if (this.exceptionForm.invalid) {
       this.exceptionForm.markAllAsTouched();
       return;
     }
+
+    if (!this.store.practitionerId) {
+      this.errorMessage.set('No se pudo determinar el practicante.');
+      return;
+    }
+
     const raw = this.exceptionForm.getRawValue();
     const needsHours = typeNeedsHours(raw.type as ExceptionType);
 
@@ -224,28 +242,25 @@ export class SchedulePageComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    const payload: any = {
-      practitionerId: this.store.practitionerId,
-      date: raw.date,
-      type: raw.type,
+    const payload: ScheduleExceptionPayload = {
+      practitionerId: this.store.practitionerId,   
+      date: raw.date!,
+      type: raw.type as ExceptionType,
       startTime: needsHours ? toApiTime(raw.startTime!) : null,
       endTime: needsHours ? toApiTime(raw.endTime!) : null,
       reason: raw.reason || null,
-      active: raw.active
+      active: raw.active ?? true
     };
 
-    this.store.saveException(payload, this.editingExceptionId()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.closeExceptionModal();
-        this.store.loadAll();
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage.set(err?.error?.message || 'No se pudo guardar la excepción.');
-      }
-    });
+    try {
+      await this.store.saveException(payload, this.editingExceptionId());
+      this.closeExceptionModal();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo guardar la excepción.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async deleteException(e: ScheduleException): Promise<void> {
@@ -257,10 +272,19 @@ export class SchedulePageComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.removeException(e.id).subscribe({
-      next: () => this.store.markExceptionRemoved(e.id),
-      error: err => console.error(err)
-    });
+    try {
+      await this.store.removeException(e.id);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  onSchedulePageChange(e: PageEvent): void {
+    this.store.setSchedulePageEvent(e);
+  }
+
+  onExceptionPageChange(e: PageEvent): void {
+    this.store.setExceptionPageEvent(e);
   }
 
   goBack(): void { this.router.navigate(['/staff/practitioners']); }

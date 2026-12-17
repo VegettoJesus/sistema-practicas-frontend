@@ -1,25 +1,26 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { httpResource } from '@angular/common/http';
+
+import { environment } from '@env';
 import { AttendancesApiService } from './attendances-api.service';
-import { JustificationsApiService } from './justifications-api.service';
-import { Attendance } from './attendance.model';
-import { Justification } from './justification.model';
+import { Attendance, AttendanceDTO, AttendancePayload } from './attendance.model';
+import { Justification, JustificationDTO } from './justification.model';
+import { toAttendanceModel } from '../util/attendance.mapper';
+import { toJustificationModel } from '../util/justification.mapper';
 import { filterAttendances } from '../util/attendance-filter.util';
 
-@Injectable()  
+@Injectable()
 export class AttendancesStore {
   private attendanceApi = inject(AttendancesApiService);
-  private justificationApi = inject(JustificationsApiService);
 
-  private readonly _attendances = signal<Attendance[]>([]);
-  private readonly _justifications = signal<Map<string, Justification>>(new Map());
-  private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly attendancesResource = httpResource<AttendanceDTO[]>(() => ({
+    url: `${environment.apiUrl}/asistencias`
+  }));
 
-  readonly attendances = this._attendances.asReadonly();
-  readonly justificationsByAttendance = this._justifications.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
+  private readonly justificationsResource = httpResource<JustificationDTO[]>(() => ({
+    url: `${environment.apiUrl}/justificaciones`
+  }));
+
   readonly search = signal('');
   readonly statusFilter = signal<string>('ALL');
   readonly dateFrom = signal<string>(this.todayStr());
@@ -27,9 +28,37 @@ export class AttendancesStore {
   readonly currentPage = signal(1);
   readonly pageSize = signal(10);
 
+  readonly attendances = computed<Attendance[]>(() => {
+    if (!this.attendancesResource.hasValue()) return [];
+    return this.attendancesResource.value().map(toAttendanceModel);
+  });
+
+  readonly justificationsByAttendance = computed<Map<string, Justification>>(() => {
+    const map = new Map<string, Justification>();
+    if (!this.justificationsResource.hasValue()) return map;
+    this.justificationsResource.value().forEach(dto => {
+      const j = toJustificationModel(dto, environment.fileBaseUrl);
+      if (j.status !== 'RECHAZADA') map.set(j.attendanceId, j);
+    });
+    return map;
+  });
+
+  readonly loading = computed(() =>
+    this.attendancesResource.isLoading() || this.justificationsResource.isLoading()
+  );
+
+  readonly error = computed(() => {
+    if (this.attendancesResource.error()) {
+      return this.attendancesResource.statusCode() === 403
+        ? 'No tienes permisos para ver asistencias.'
+        : 'No se pudieron cargar las asistencias.';
+    }
+    return null;
+  });
+
   readonly filtered = computed(() =>
     filterAttendances(
-      this._attendances(),
+      this.attendances(),
       this.search(),
       this.statusFilter(),
       this.dateFrom(),
@@ -39,41 +68,30 @@ export class AttendancesStore {
 
   readonly totalItems = computed(() => this.filtered().length);
 
-  load(): void {
-    this._loading.set(true);
-    this._error.set(null);
-
-    forkJoin({
-      attendances: this.attendanceApi.list(),
-      justifications: this.justificationApi.list()
-    }).subscribe({
-      next: ({ attendances, justifications }) => {
-        this._attendances.set(attendances);
-        const map = new Map<string, Justification>();
-        justifications.forEach(j => {
-          if (j.status !== 'RECHAZADA') map.set(j.attendanceId, j);
-        });
-        this._justifications.set(map);
-        this._loading.set(false);
-      },
-      error: err => {
-        console.error(err);
-        this._error.set('No se pudieron cargar las asistencias.');
-        this._loading.set(false);
-      }
-    });
+  reload(): void {
+    this.attendancesResource.reload();
+    this.justificationsResource.reload();
   }
 
-  remove(attendanceId: string) {
-    return this.attendanceApi.remove(attendanceId);
+  async create(payload: AttendancePayload): Promise<Attendance> {
+    const created = await this.attendanceApi.create(payload);
+    this.attendancesResource.reload();
+    return created;
   }
 
-  markRemoved(id: string): void {
-    this._attendances.update(list => list.filter(x => x.id !== id));
+  async update(id: string, payload: AttendancePayload): Promise<Attendance> {
+    const updated = await this.attendanceApi.update(id, payload);
+    this.attendancesResource.reload();
+    return updated;
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.attendanceApi.remove(id);
+    this.attendancesResource.reload();
   }
 
   justificationFor(a: Attendance): Justification | undefined {
-    return this._justifications().get(a.id);
+    return this.justificationsByAttendance().get(a.id);
   }
 
   setSearch(v: string): void { this.search.set(v); this.currentPage.set(1); }
@@ -87,7 +105,10 @@ export class AttendancesStore {
     this.dateTo.set(today);
     this.currentPage.set(1);
   }
-  setPage(page: number): void { this.currentPage.set(page); }
+  setPageEvent(e: { page: number; pageSize: number }): void {
+    this.pageSize.set(e.pageSize);
+    this.currentPage.set(e.page);
+  }
   setPageSize(size: number): void { this.pageSize.set(size); this.currentPage.set(1); }
 
   private todayStr(): string {

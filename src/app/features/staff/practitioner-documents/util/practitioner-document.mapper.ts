@@ -3,7 +3,9 @@ import {
   PractitionerDocument, PractitionerDocumentDTO, PractitionerDocumentPayload
 } from '../data-access/practitioner-document.model';
 
-const BASE_URL = 'http://localhost:8080';
+import { environment } from '@env';
+
+const BASE_URL = environment.fileBaseUrl;
 
 export function toDocumentModel(dto: PractitionerDocumentDTO): PractitionerDocument {
   return {

@@ -1,36 +1,43 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { Note, NoteBulkItem, NoteBulkPayload, NoteDTO } from './note.model';
 import { toNoteModel } from '../util/note.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class NotesApiService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:8080/api';
+  private baseUrl = `${environment.apiUrl}`;
 
-  listByEvaluation(evaluationId: string): Observable<Note[]> {
-    return this.http.get<NoteDTO[]>(`${this.baseUrl}/evaluaciones/${evaluationId}/notas`)
-      .pipe(map(dtos => dtos.map(toNoteModel)));
+  async listByEvaluation(evaluationId: string): Promise<Note[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<NoteDTO[]>(`${this.baseUrl}/evaluaciones/${evaluationId}/notas`)
+    );
+    return dtos.map(toNoteModel);
   }
 
-  saveBulk(evaluationId: string, items: NoteBulkItem[]): Observable<Note[]> {
+  async saveBulk(evaluationId: string, items: NoteBulkItem[]): Promise<Note[]> {
     const payload: NoteBulkPayload = { evaluationId, items };
-    return this.http.post<NoteDTO[]>(
-      `${this.baseUrl}/evaluaciones/${evaluationId}/notas/bulk`,
-      {
-        evaluacionId: evaluationId,
-        items: payload.items.map(i => ({
-          criterioId: i.criterionId,
-          puntaje: i.score
-        }))
-      }
-    ).pipe(map(dtos => dtos.map(toNoteModel)));
+    const dtos = await firstValueFrom(
+      this.http.post<NoteDTO[]>(
+        `${this.baseUrl}/evaluaciones/${evaluationId}/notas/bulk`,
+        {
+          evaluacionId: evaluationId,
+          items: payload.items.map(i => ({
+            criterioId: i.criterionId,
+            puntaje: i.score
+          }))
+        }
+      )
+    );
+    return dtos.map(toNoteModel);
   }
 
-  getAverage(evaluationId: string): Observable<number> {
-    return this.http.get<number>(
-      `${this.baseUrl}/evaluaciones/${evaluationId}/notas/promedio`
+  async getAverage(evaluationId: string): Promise<number> {
+    return firstValueFrom(
+      this.http.get<number>(`${this.baseUrl}/evaluaciones/${evaluationId}/notas/promedio`)
     );
   }
 }

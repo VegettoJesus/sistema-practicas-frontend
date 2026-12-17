@@ -2,9 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import { CareersApiService } from '../../data-access/careers-api.service';
+import { CareersStore } from '../../data-access/careers-store.service';
+import { CareerPayload } from '../../data-access/career.model';
 
 @Component({
   selector: 'app-career-form',
@@ -18,6 +19,7 @@ export class CareerFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private careerService = inject(CareersApiService);
+  private store = inject(CareersStore);
 
   isEditMode = false;
   careerId: string | null = null;
@@ -40,32 +42,25 @@ export class CareerFormComponent implements OnInit {
     }
   }
 
-  private loadCareer(id: string): void {
+  private async loadCareer(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    this.careerService.getById(id).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: c => {
-        try {
-          this.form.patchValue({
-            name: c.name ?? '',
-            active: c.active ?? true
-          });
-        } catch (e) {
-          console.error('Error en patchValue:', e);
-          this.errorMessage = 'Los datos llegaron pero no se pudieron mostrar.';
-        }
-      },
-      error: err => {
-        console.error('Error en getById:', err);
-        this.errorMessage = 'No se pudo cargar la carrera.';
-      }
-    });
+    try {
+      const career = await this.careerService.getById(id);
+      this.form.patchValue({
+        name: career.name ?? '',
+        active: career.active ?? true
+      });
+    } catch (err) {
+      console.error('Error en getById:', err);
+      this.errorMessage = 'No se pudo cargar la carrera.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -74,26 +69,30 @@ export class CareerFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage = null;
 
-    const payload = this.form.getRawValue() as any;
+    const raw = this.form.getRawValue();
+    const payload: CareerPayload = {
+      name: raw.name ?? '',
+      active: raw.active ?? true
+    };
 
-    const request = this.isEditMode && this.careerId
-      ? this.careerService.update(this.careerId, payload)
-      : this.careerService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/careers']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar la carrera.';
+    try {
+      if (this.isEditMode && this.careerId) {
+        await this.store.update(this.careerId, payload);
+      } else {
+        await this.store.create(payload);
       }
-    });
+      this.router.navigate(['/staff/careers']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar la carrera.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
-  cancel(): void { this.router.navigate(['/staff/careers']); }
+  cancel(): void {
+    this.router.navigate(['/staff/careers']);
+  }
 
   hasError(field: string): boolean {
     const control = this.form.get(field);

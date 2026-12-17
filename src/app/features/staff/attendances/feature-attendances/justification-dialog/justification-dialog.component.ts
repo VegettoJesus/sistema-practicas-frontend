@@ -1,7 +1,6 @@
 import { Component, HostListener, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
 
 import { ConfirmDialogService } from '@shared/data-access';
 
@@ -23,7 +22,7 @@ const MAX_FILE_MB = 10;
 })
 export class JustificationDialogComponent {
   private dialogService = inject(JustificationDialogService);
-  private justificationService = inject(JustificationsApiService); 
+  private justificationService = inject(JustificationsApiService);
   private confirmDialog = inject(ConfirmDialogService);
   private fb = inject(FormBuilder);
 
@@ -57,10 +56,7 @@ export class JustificationDialogComponent {
         this.selectedFile.set(null);
         this.fileError.set(null);
         this.errorMessage.set(null);
-        this.form.reset({
-          type: 'ENFERMEDAD',
-          description: ''
-        });
+        this.form.reset({ type: 'ENFERMEDAD', description: '' });
       }
     });
   }
@@ -128,7 +124,7 @@ export class JustificationDialogComponent {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     const s = this.state();
     if (!s || this.form.invalid) {
       this.form.markAllAsTouched();
@@ -139,18 +135,20 @@ export class JustificationDialogComponent {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    this.justificationService.upload(
-      s.attendanceId,
-      raw.type!,
-      raw.description!,
-      this.selectedFile()
-    ).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => this.dialogService.close(),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo crear la justificación.');
-      }
-    });
+    try {
+      await this.justificationService.upload(
+        s.attendanceId,
+        raw.type!,
+        raw.description!,
+        this.selectedFile()
+      );
+      this.dialogService.close();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo crear la justificación.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async approve(): Promise<void> {
@@ -166,15 +164,17 @@ export class JustificationDialogComponent {
     if (!ok) return;
 
     this.approving.set(true);
-    this.justificationService.approve(s.existing.id).pipe(
-      finalize(() => this.approving.set(false))
-    ).subscribe({
-      next: () => this.dialogService.close(),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo aprobar.');
-      }
-    });
+    this.errorMessage.set(null);
+
+    try {
+      await this.justificationService.approve(s.existing.id);
+      this.dialogService.close();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo aprobar.');
+    } finally {
+      this.approving.set(false);
+    }
   }
 
   async reject(): Promise<void> {
@@ -193,15 +193,17 @@ export class JustificationDialogComponent {
     if (reason === null) return;
 
     this.approving.set(true);
-    this.justificationService.reject(s.existing.id, reason).pipe(
-      finalize(() => this.approving.set(false))
-    ).subscribe({
-      next: () => this.dialogService.close(),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo rechazar.');
-      }
-    });
+    this.errorMessage.set(null);
+
+    try {
+      await this.justificationService.reject(s.existing.id, reason);
+      this.dialogService.close();
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo rechazar.');
+    } finally {
+      this.approving.set(false);
+    }
   }
 
   async removeExisting(): Promise<void> {
@@ -216,9 +218,11 @@ export class JustificationDialogComponent {
     });
     if (!ok) return;
 
-    this.justificationService.remove(s.existing.id).subscribe({
-      next: () => this.dialogService.close(),
-      error: err => console.error(err)
-    });
+    try {
+      await this.justificationService.remove(s.existing.id);
+      this.dialogService.close();
+    } catch (err) {
+      console.error(err);
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -11,7 +11,7 @@ import { AuthBrandingComponent } from '../../ui/auth-branding/auth-branding.comp
 @Component({
   selector: 'app-staff-login',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule, AuthBrandingComponent], 
+  imports: [ReactiveFormsModule, CommonModule, AuthBrandingComponent],
   templateUrl: './staff-login.component.html',
   styleUrl: './staff-login.component.scss'
 })
@@ -21,28 +21,37 @@ export class StaffLoginComponent {
   private router = inject(Router);
   private confirmDialog = inject(ConfirmDialogService);
 
+  loading = signal(false);
+
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]
   });
 
-  onSubmit(): void {
-    if (this.loginForm.invalid) return;
+  async onSubmit(): Promise<void> {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
 
     const raw = this.loginForm.getRawValue();
     const credentials = buildCredentials(raw.email ?? '', raw.password ?? '');
 
-    this.authService.loginStaff(credentials).subscribe({
-      next: () => this.router.navigate(['/staff/dashboard']),
-      error: () => {
-        this.confirmDialog.confirm({
-          title: 'No se pudo iniciar sesión',
-          message: 'Las credenciales son incorrectas o tu cuenta no tiene permisos de Staff.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    this.loading.set(true);
+    try {
+      await this.authService.loginStaff(credentials);
+      this.router.navigate(['/staff/dashboard']);
+    } catch (err) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo iniciar sesión',
+        message: 'Las credenciales son incorrectas o tu cuenta no tiene permisos de Staff.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

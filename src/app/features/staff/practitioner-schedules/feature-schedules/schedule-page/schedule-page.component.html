@@ -16,6 +16,12 @@
       <div class="spinner"></div>
       <p>Cargando...</p>
     </div>
+  } @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
+    </div>
   } @else {
     <div class="tabs">
       <button type="button" class="tab"
@@ -65,7 +71,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (s of store.schedulesSorted(); track s.id) {
+                @for (s of store.paginatedSchedules(); track s.id) {
                   <tr>
                     <td><app-day-pill [day]="dayLabel(s.dayOfWeek)" /></td>
                     <td>
@@ -100,6 +106,13 @@
               </tbody>
             </table>
           </div>
+
+          <app-pagination
+            [totalItems]="store.schedulesSorted().length"
+            [pageSize]="store.pageSize()"
+            [currentPage]="store.schedulePage()"
+            (pageChange)="onSchedulePageChange($event)">
+          </app-pagination>
         }
       </div>
     }
@@ -136,7 +149,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (e of store.exceptionsSorted(); track e.id) {
+                @for (e of store.paginatedExceptions(); track e.id) {
                   <tr>
                     <td>{{ formatDate(e.date) }}</td>
                     <td><app-exception-type-badge [type]="e.type" /></td>
@@ -166,6 +179,13 @@
               </tbody>
             </table>
           </div>
+
+          <app-pagination
+            [totalItems]="store.exceptionsSorted().length"
+            [pageSize]="store.pageSize()"
+            [currentPage]="store.exceptionPage()"
+            (pageChange)="onExceptionPageChange($event)">
+          </app-pagination>
         }
       </div>
     }

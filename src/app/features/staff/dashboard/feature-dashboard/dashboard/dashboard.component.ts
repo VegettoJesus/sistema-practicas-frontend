@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import {
@@ -21,10 +21,6 @@ import { DashboardStore } from '../../data-access/dashboard-store.service';
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
-export class AdminDashboardComponent implements OnInit {
+export class AdminDashboardComponent {
   protected readonly store = inject(DashboardStore);
-
-  ngOnInit(): void {
-    this.store.load();
-  }
 }

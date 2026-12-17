@@ -2,9 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import { RolesApiService } from '../../data-access/roles-api.service';
+import { RolePayload } from '../../data-access/role.model';
 
 @Component({
   selector: 'app-role-form',
@@ -41,34 +41,27 @@ export class RoleFormComponent implements OnInit {
     }
   }
 
-  private loadRole(id: string): void {
+  private async loadRole(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    this.roleService.getById(id).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: r => {
-        try {
-          this.isProtected.set(r.protected);
-          this.form.patchValue({
-            name: r.name ?? '',
-            description: r.description ?? ''
-          });
-          if (r.protected) this.form.get('name')?.disable();
-        } catch (e) {
-          console.error('Error en patchValue:', e);
-          this.errorMessage = 'Los datos llegaron pero no se pudieron mostrar.';
-        }
-      },
-      error: err => {
-        console.error('Error en getById:', err);
-        this.errorMessage = 'No se pudo cargar el rol.';
-      }
-    });
+    try {
+      const r = await this.roleService.getById(id);
+      this.isProtected.set(r.protected);
+      this.form.patchValue({
+        name: r.name ?? '',
+        description: r.description ?? ''
+      });
+      if (r.protected) this.form.get('name')?.disable();
+    } catch (err) {
+      console.error('Error en getById:', err);
+      this.errorMessage = 'No se pudo cargar el rol.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -77,23 +70,21 @@ export class RoleFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage = null;
 
-    const payload = this.form.getRawValue() as any;
+    const payload = this.form.getRawValue() as RolePayload;
 
-    const request = this.isEditMode && this.roleId
-      ? this.roleService.update(this.roleId, payload)
-      : this.roleService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/roles']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar el rol.';
+    try {
+      if (this.isEditMode && this.roleId) {
+        await this.roleService.update(this.roleId, payload);
+      } else {
+        await this.roleService.create(payload);
       }
-    });
+      this.router.navigate(['/staff/roles']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar el rol.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void { this.router.navigate(['/staff/roles']); }

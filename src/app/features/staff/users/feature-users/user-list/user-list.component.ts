@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -30,7 +30,7 @@ import { genderLabel } from '../../util/user-labels.util';
   templateUrl: './user-list.component.html',
   styleUrl: './user-list.component.scss'
 })
-export class UserListComponent implements OnInit {
+export class UserListComponent {
   protected readonly store = inject(UsersStore);
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -43,8 +43,6 @@ export class UserListComponent implements OnInit {
       this.store.pageSize()
     )
   );
-
-  ngOnInit(): void { this.store.load(); }
 
   initials(u: User): string {
     const f = (u.firstName ?? '?')[0];
@@ -67,25 +65,23 @@ export class UserListComponent implements OnInit {
     });
     if (!confirmed) return;
 
-    this.store.remove(u.id).subscribe({
-      next: () => this.store.markInactive(u.id),
-      error: err => {
-        console.error(err);
-        this.confirmDialog.confirm({
-          title: 'No se pudo deshabilitar',
-          message: 'Ocurrió un error al deshabilitar el usuario.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    try {
+      await this.store.remove(u.id);
+    } catch (err) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo deshabilitar',
+        message: 'Ocurrió un error al deshabilitar el usuario.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    }
   }
 
   onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
   onStatusChange(e: Event): void { this.store.setStatus((e.target as HTMLSelectElement).value as any); }
   onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
+    this.store.setPageEvent(e);
   }
 }

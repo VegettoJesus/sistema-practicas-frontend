@@ -1,50 +1,62 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { Evaluation, EvaluationDTO, EvaluationPayload } from './evaluation.model';
 import { toEvaluationModel, toEvaluationDTO } from '../util/evaluation.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class EvaluationsApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/evaluaciones';
+  private apiUrl = `${environment.apiUrl}/evaluaciones`;
 
-  list(): Observable<Evaluation[]> {
-    return this.http.get<EvaluationDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toEvaluationModel)));
+  async list(): Promise<Evaluation[]> {
+    const dtos = await firstValueFrom(this.http.get<EvaluationDTO[]>(this.apiUrl));
+    return dtos.map(toEvaluationModel);
   }
 
-  listByPractitioner(practitionerId: string): Observable<Evaluation[]> {
-    return this.http.get<EvaluationDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
-      .pipe(map(dtos => dtos.map(toEvaluationModel)));
+  async listByPractitioner(practitionerId: string): Promise<Evaluation[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<EvaluationDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
+    );
+    return dtos.map(toEvaluationModel);
   }
 
-  getById(id: string): Observable<Evaluation> {
-    return this.http.get<EvaluationDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toEvaluationModel));
+  async getById(id: string): Promise<Evaluation> {
+    const dto = await firstValueFrom(this.http.get<EvaluationDTO>(`${this.apiUrl}/${id}`));
+    return toEvaluationModel(dto);
   }
 
-  create(payload: EvaluationPayload): Observable<Evaluation> {
-    return this.http.post<EvaluationDTO>(this.apiUrl, toEvaluationDTO(payload))
-      .pipe(map(toEvaluationModel));
+  async create(payload: EvaluationPayload): Promise<Evaluation> {
+    const dto = await firstValueFrom(
+      this.http.post<EvaluationDTO>(this.apiUrl, toEvaluationDTO(payload))
+    );
+    return toEvaluationModel(dto);
   }
 
-  update(id: string, payload: EvaluationPayload): Observable<Evaluation> {
-    return this.http.put<EvaluationDTO>(`${this.apiUrl}/${id}`, toEvaluationDTO(payload))
-      .pipe(map(toEvaluationModel));
+  async update(id: string, payload: EvaluationPayload): Promise<Evaluation> {
+    const dto = await firstValueFrom(
+      this.http.put<EvaluationDTO>(`${this.apiUrl}/${id}`, toEvaluationDTO(payload))
+    );
+    return toEvaluationModel(dto);
   }
 
-  finalize(id: string): Observable<Evaluation> {
-    return this.http.post<EvaluationDTO>(`${this.apiUrl}/${id}/finalizar`, {})
-      .pipe(map(toEvaluationModel));
+  async finalize(id: string): Promise<Evaluation> {
+    const dto = await firstValueFrom(
+      this.http.post<EvaluationDTO>(`${this.apiUrl}/${id}/finalizar`, {})
+    );
+    return toEvaluationModel(dto);
   }
 
-  annul(id: string): Observable<Evaluation> {
-    return this.http.post<EvaluationDTO>(`${this.apiUrl}/${id}/anular`, {})
-      .pipe(map(toEvaluationModel));
+  async annul(id: string): Promise<Evaluation> {
+    const dto = await firstValueFrom(
+      this.http.post<EvaluationDTO>(`${this.apiUrl}/${id}/anular`, {})
+    );
+    return toEvaluationModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

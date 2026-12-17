@@ -2,11 +2,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, of } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { CriteriaApiService } from '../../data-access/criteria-api.service';
-import { Criterion } from '../../data-access/criterion.model';
+import { CriteriaStore } from '../../data-access/criteria-store.service';
+import { Criterion, CriterionPayload } from '../../data-access/criterion.model';
 import { AreasApiService, Area } from '@staff/areas';
 import { formatWeight } from '@shared/util';
 
@@ -21,8 +21,9 @@ export class CriterionFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private criterionService = inject(CriteriaApiService); 
-  private areaService = inject(AreasApiService);        
+  private criterionService = inject(CriteriaApiService);
+  private store = inject(CriteriaStore);
+  private areaService = inject(AreasApiService);
 
   isEditMode = false;
   criterionId: string | null = null;
@@ -73,53 +74,60 @@ export class CriterionFormComponent implements OnInit {
   ngOnInit(): void {
     this.criterionId = this.route.snapshot.paramMap.get('id');
     this.isEditMode = !!this.criterionId;
+    this.loadData();
+  }
 
-    forkJoin({
-      areas: this.areaService.list(),
-      criterion: this.isEditMode && this.criterionId
-        ? this.criterionService.getById(this.criterionId)
-        : of(null)
-    }).subscribe({
-      next: ({ areas, criterion }) => {
-        this.areas.set(areas);
+  private async loadData(): Promise<void> {
+    this.loading.set(true);
+    this.errorMessage.set(null);
 
-        if (criterion) {
-          this.form.patchValue({
-            name: criterion.name,
-            description: criterion.description ?? '',
-            weight: criterion.weight,
-            areaId: criterion.areaId,
-            parentId: criterion.parentId ?? null,
-            active: criterion.active
-          });
-        }
+    try {
+      const [areas, criterion] = await Promise.all([
+        this.areaService.list(),
+        this.isEditMode && this.criterionId
+          ? this.criterionService.getById(this.criterionId)
+          : Promise.resolve(null)
+      ]);
 
-        this.loadCriteriaForArea(this.form.controls.areaId.value ?? null);
+      this.areas.set(areas);
 
-        this.form.controls.areaId.valueChanges.subscribe(id => {
-          this.loadCriteriaForArea(id ?? null);
-          this.form.controls.parentId.setValue(null);
+      if (criterion) {
+        this.form.patchValue({
+          name: criterion.name,
+          description: criterion.description ?? '',
+          weight: criterion.weight,
+          areaId: criterion.areaId,
+          parentId: criterion.parentId ?? null,
+          active: criterion.active
         });
-      },
-      error: err => {
-        console.error(err);
-        this.errorMessage.set('No se pudieron cargar los datos.');
       }
-    });
+
+      await this.loadCriteriaForArea(this.form.controls.areaId.value ?? null);
+
+      this.form.controls.areaId.valueChanges.subscribe(id => {
+        this.loadCriteriaForArea(id ?? null);
+        this.form.controls.parentId.setValue(null);
+      });
+    } catch (err) {
+      console.error(err);
+      this.errorMessage.set('No se pudieron cargar los datos.');
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  private loadCriteriaForArea(areaId: string | null): void {
-    const req$ = areaId
-      ? this.criterionService.listByArea(areaId)
-      : this.criterionService.listGlobal();
-
-    req$.subscribe({
-      next: list => this.existingCriteriaInArea.set(list),
-      error: err => console.error(err)
-    });
+  private async loadCriteriaForArea(areaId: string | null): Promise<void> {
+    try {
+      const list = areaId
+        ? await this.criterionService.listByArea(areaId)
+        : await this.criterionService.listGlobal();
+      this.existingCriteriaInArea.set(list);
+    } catch (err) {
+      console.error(err);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -146,26 +154,28 @@ export class CriterionFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    const payload: any = {
-      name: raw.name,
+    const payload: CriterionPayload = {
+      name: raw.name ?? '',
       description: raw.description || undefined,
       weight: weight,
       areaId: raw.areaId,
       parentId: raw.parentId,
-      active: raw.active
+      active: raw.active ?? true
     };
 
-    const request = this.isEditMode && this.criterionId
-      ? this.criterionService.update(this.criterionId, payload)
-      : this.criterionService.create(payload);
-
-    request.pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => this.router.navigate(['/staff/evaluation-criteria']),
-      error: err => {
-        console.error(err);
-        this.errorMessage.set(err?.error?.message || 'No se pudo guardar.');
+    try {
+      if (this.isEditMode && this.criterionId) {
+        await this.store.update(this.criterionId, payload);
+      } else {
+        await this.store.create(payload);
       }
-    });
+      this.router.navigate(['/staff/evaluation-criteria']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo guardar.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void {

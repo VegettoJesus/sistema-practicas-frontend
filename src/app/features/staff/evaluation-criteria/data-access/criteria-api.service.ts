@@ -1,45 +1,55 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { Criterion, CriterionDTO, CriterionPayload } from './criterion.model';
 import { toCriterionModel, toCriterionDTO } from '../util/criterion.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class CriteriaApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/criterios-evaluacion';
+  private apiUrl = `${environment.apiUrl}/criterios-evaluacion`;
 
-  list(): Observable<Criterion[]> {
-    return this.http.get<CriterionDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toCriterionModel)));
+  async list(): Promise<Criterion[]> {
+    const dtos = await firstValueFrom(this.http.get<CriterionDTO[]>(this.apiUrl));
+    return dtos.map(toCriterionModel);
   }
 
-  listByArea(areaId: string): Observable<Criterion[]> {
-    return this.http.get<CriterionDTO[]>(`${this.apiUrl}/area/${areaId}`)
-      .pipe(map(dtos => dtos.map(toCriterionModel)));
+  async listByArea(areaId: string): Promise<Criterion[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<CriterionDTO[]>(`${this.apiUrl}/area/${areaId}`)
+    );
+    return dtos.map(toCriterionModel);
   }
 
-  listGlobal(): Observable<Criterion[]> {
-    return this.http.get<CriterionDTO[]>(`${this.apiUrl}/globales`)
-      .pipe(map(dtos => dtos.map(toCriterionModel)));
+  async listGlobal(): Promise<Criterion[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<CriterionDTO[]>(`${this.apiUrl}/globales`)
+    );
+    return dtos.map(toCriterionModel);
   }
 
-  getById(id: string): Observable<Criterion> {
-    return this.http.get<CriterionDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toCriterionModel));
+  async getById(id: string): Promise<Criterion> {
+    const dto = await firstValueFrom(this.http.get<CriterionDTO>(`${this.apiUrl}/${id}`));
+    return toCriterionModel(dto);
   }
 
-  create(payload: CriterionPayload): Observable<Criterion> {
-    return this.http.post<CriterionDTO>(this.apiUrl, toCriterionDTO(payload))
-      .pipe(map(toCriterionModel));
+  async create(payload: CriterionPayload): Promise<Criterion> {
+    const dto = await firstValueFrom(
+      this.http.post<CriterionDTO>(this.apiUrl, toCriterionDTO(payload))
+    );
+    return toCriterionModel(dto);
   }
 
-  update(id: string, payload: CriterionPayload): Observable<Criterion> {
-    return this.http.put<CriterionDTO>(`${this.apiUrl}/${id}`, toCriterionDTO(payload))
-      .pipe(map(toCriterionModel));
+  async update(id: string, payload: CriterionPayload): Promise<Criterion> {
+    const dto = await firstValueFrom(
+      this.http.put<CriterionDTO>(`${this.apiUrl}/${id}`, toCriterionDTO(payload))
+    );
+    return toCriterionModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

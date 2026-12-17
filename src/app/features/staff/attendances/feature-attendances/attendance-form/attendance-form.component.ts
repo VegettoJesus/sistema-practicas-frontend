@@ -2,10 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
 
 import { AttendancesApiService } from '../../data-access/attendances-api.service';
-import { ATTENDANCE_STATUSES } from '../../data-access/attendance.model';
+import { AttendancesStore } from '../../data-access/attendances-store.service';
+import { ATTENDANCE_STATUSES, AttendancePayload, AttendanceStatus } from '../../data-access/attendance.model';
 import { PractitionersApiService, Practitioner } from '@staff/practitioners';
 
 @Component({
@@ -19,9 +19,10 @@ export class AttendanceFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private attendanceService = inject(AttendancesApiService); 
+  private attendanceService = inject(AttendancesApiService);
   private practitionerService = inject(PractitionersApiService);
-  
+  private store = inject(AttendancesStore);
+
   isEditMode = false;
   attendanceId: string | null = null;
 
@@ -37,7 +38,7 @@ export class AttendanceFormComponent implements OnInit {
     date: ['', Validators.required],
     entryTime: [null as string | null],
     exitTime: [null as string | null],
-    status: ['PRESENTE' as any, Validators.required],
+    status: ['PRESENTE' as AttendanceStatus, Validators.required],
     observation: ['']
   });
 
@@ -52,75 +53,81 @@ export class AttendanceFormComponent implements OnInit {
     }
   }
 
-  private loadEditData(id: string): void {
+  private async loadEditData(id: string): Promise<void> {
     this.loading.set(true);
-    forkJoin({
-      practitioners: this.practitionerService.list(),
-      attendance: this.attendanceService.getById(id)
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: ({ practitioners, attendance }) => {
-        this.practitioners.set(practitioners);
-        queueMicrotask(() => {
-          this.form.patchValue({
-            practitionerId: attendance.practitionerId,
-            date: attendance.date,
-            entryTime: attendance.entryTime?.substring(0, 5) ?? null,
-            exitTime: attendance.exitTime?.substring(0, 5) ?? null,
-            status: attendance.status ?? 'PRESENTE',
-            observation: attendance.observation ?? ''
-          });
-          this.form.get('practitionerId')?.disable();
+    this.errorMessage = null;
+
+    try {
+      const [attendance, practitioners] = await Promise.all([
+        this.attendanceService.getById(id),
+        this.practitionerService.list()
+      ]);
+
+      this.practitioners.set(practitioners);
+
+      queueMicrotask(() => {
+        this.form.patchValue({
+          practitionerId: attendance.practitionerId,
+          date: attendance.date,
+          entryTime: attendance.entryTime?.substring(0, 5) ?? null,
+          exitTime: attendance.exitTime?.substring(0, 5) ?? null,
+          status: attendance.status ?? 'PRESENTE',
+          observation: attendance.observation ?? ''
         });
-      },
-      error: err => {
-        console.error(err);
-        this.errorMessage = 'No se pudieron cargar los datos.';
-      }
-    });
+        this.form.get('practitionerId')?.disable();
+      });
+    } catch (err) {
+      console.error(err);
+      this.errorMessage = 'No se pudieron cargar los datos.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  private loadPractitioners(): void {
+  private async loadPractitioners(): Promise<void> {
     this.loading.set(true);
-    this.practitionerService.list().pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: data => this.practitioners.set(data),
-      error: err => console.error(err)
-    });
+    try {
+      const data = await this.practitionerService.list();
+      this.practitioners.set(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const raw = this.form.getRawValue();
-    const payload: any = {
-      practitionerId: raw.practitionerId,
-      date: raw.date,
-      entryTime: raw.entryTime ? `${raw.entryTime}:00` : null,
-      exitTime: raw.exitTime ? `${raw.exitTime}:00` : null,
-      status: raw.status,
-      observation: raw.observation || undefined
-    };
-
     this.saving.set(true);
     this.errorMessage = null;
 
-    const request = this.isEditMode && this.attendanceId
-      ? this.attendanceService.update(this.attendanceId, payload)
-      : this.attendanceService.create(payload);
+    const raw = this.form.getRawValue();
+    const payload: AttendancePayload = {
+      practitionerId: raw.practitionerId ?? '',
+      date: raw.date ?? '',
+      entryTime: raw.entryTime ? `${raw.entryTime}:00` : null,
+      exitTime: raw.exitTime ? `${raw.exitTime}:00` : null,
+      status: raw.status as AttendanceStatus,
+      observation: raw.observation || undefined
+    };
 
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/attendances']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar.';
+    try {
+      if (this.isEditMode && this.attendanceId) {
+        await this.store.update(this.attendanceId, payload);
+      } else {
+        await this.store.create(payload);
       }
-    });
+      this.router.navigate(['/staff/attendances']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void {

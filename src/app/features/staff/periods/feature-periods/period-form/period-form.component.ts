@@ -2,10 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
 
 import { PeriodsApiService } from '../../data-access/periods-api.service';
-import { PERIOD_TYPES, PeriodType } from '../../data-access/period.model';
+import { PeriodsStore } from '../../data-access/periods-store.service';
+import { PERIOD_TYPES, PeriodPayload, PeriodType } from '../../data-access/period.model';
 
 @Component({
   selector: 'app-period-form',
@@ -19,6 +19,7 @@ export class PeriodFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private periodService = inject(PeriodsApiService);
+  private store = inject(PeriodsStore);
 
   isEditMode = false;
   periodId: string | null = null;
@@ -46,35 +47,28 @@ export class PeriodFormComponent implements OnInit {
     }
   }
 
-  private loadPeriod(id: string): void {
+  private async loadPeriod(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    this.periodService.getById(id).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: p => {
-        try {
-          this.form.patchValue({
-            name: p.name ?? '',
-            type: (p.type as PeriodType) ?? 'TRIMESTRAL',
-            startDate: p.startDate ?? '',
-            endDate: p.endDate ?? '',
-            active: p.active ?? true
-          });
-        } catch (e) {
-          console.error('Error en patchValue:', e);
-          this.errorMessage = 'Los datos llegaron pero no se pudieron mostrar.';
-        }
-      },
-      error: err => {
-        console.error('Error en getById:', err);
-        this.errorMessage = 'No se pudo cargar el periodo.';
-      }
-    });
+    try {
+      const p = await this.periodService.getById(id);
+      this.form.patchValue({
+        name: p.name ?? '',
+        type: (p.type as PeriodType) ?? 'TRIMESTRAL',
+        startDate: p.startDate ?? '',
+        endDate: p.endDate ?? '',
+        active: p.active ?? true
+      });
+    } catch (err) {
+      console.error('Error en getById:', err);
+      this.errorMessage = 'No se pudo cargar el periodo.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -90,29 +84,27 @@ export class PeriodFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage = null;
 
-    const payload: any = {
-      name: raw.name,
-      type: raw.type,
-      startDate: raw.startDate,
-      endDate: raw.endDate,
-      active: raw.active
+    const payload: PeriodPayload = {
+      name: raw.name ?? '',
+      type: raw.type as PeriodType,
+      startDate: raw.startDate ?? '',
+      endDate: raw.endDate ?? '',
+      active: raw.active ?? true
     };
 
-    const request = this.isEditMode && this.periodId
-      ? this.periodService.update(this.periodId, payload)
-      : this.periodService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/periods']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar el periodo.';
+    try {
+      if (this.isEditMode && this.periodId) {
+        await this.store.update(this.periodId, payload);
+      } else {
+        await this.store.create(payload);
       }
-    });
+      this.router.navigate(['/staff/periods']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar el periodo.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void { this.router.navigate(['/staff/periods']); }

@@ -46,12 +46,12 @@
     </div>
   }
   @else if (store.error()) {
-    <div class="empty-state">
-      <i class="bi bi-exclamation-triangle"></i>
-      <p>{{ store.error() }}</p>
-      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
-    </div>
-  }
+  <div class="empty-state">
+    <i class="bi bi-exclamation-triangle"></i>
+    <p>{{ store.error() }}</p>
+    <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
+  </div>
+}
   @else if (store.filtered().length === 0) {
     <div class="empty-state">
       <i class="bi bi-diagram-3"></i>

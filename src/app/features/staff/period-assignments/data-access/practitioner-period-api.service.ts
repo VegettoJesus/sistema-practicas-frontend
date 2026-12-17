@@ -1,32 +1,41 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { PractitionerPeriod, PractitionerPeriodDTO } from './practitioner-period.model';
 import { toPractitionerPeriodModel } from '../util/practitioner-period.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class PractitionerPeriodApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/practicante-periodos';
+  private apiUrl = `${environment.apiUrl}/practicante-periodos`;
 
-  listByPeriod(periodId: string): Observable<PractitionerPeriod[]> {
-    return this.http.get<PractitionerPeriodDTO[]>(`${this.apiUrl}/periodo/${periodId}`)
-      .pipe(map(dtos => dtos.map(toPractitionerPeriodModel)));
+  async listByPeriod(periodId: string): Promise<PractitionerPeriod[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<PractitionerPeriodDTO[]>(`${this.apiUrl}/periodo/${periodId}`)
+    );
+    return dtos.map(toPractitionerPeriodModel);
   }
 
-  listByPractitioner(practitionerId: string): Observable<PractitionerPeriod[]> {
-    return this.http.get<PractitionerPeriodDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
-      .pipe(map(dtos => dtos.map(toPractitionerPeriodModel)));
+  async listByPractitioner(practitionerId: string): Promise<PractitionerPeriod[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<PractitionerPeriodDTO[]>(`${this.apiUrl}/practicante/${practitionerId}`)
+    );
+    return dtos.map(toPractitionerPeriodModel);
   }
 
-  assign(practitionerId: string, periodId: string): Observable<PractitionerPeriod> {
-    return this.http.post<PractitionerPeriodDTO>(this.apiUrl, {
-      practicanteId: practitionerId,
-      periodoId: periodId
-    }).pipe(map(toPractitionerPeriodModel));
+  async assign(practitionerId: string, periodId: string): Promise<PractitionerPeriod> {
+    const dto = await firstValueFrom(
+      this.http.post<PractitionerPeriodDTO>(this.apiUrl, {
+        practicanteId: practitionerId,
+        periodoId: periodId
+      })
+    );
+    return toPractitionerPeriodModel(dto);
   }
 
-  unassign(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async unassign(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

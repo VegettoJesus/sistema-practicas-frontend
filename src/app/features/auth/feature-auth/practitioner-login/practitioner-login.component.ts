@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -20,28 +20,37 @@ export class PractitionerLoginComponent {
   private router = inject(Router);
   private confirmDialog = inject(ConfirmDialogService);
 
+  loading = signal(false);
+
   loginForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]
   });
 
-  onSubmit(): void {
-    if (this.loginForm.invalid) return;
+  async onSubmit(): Promise<void> {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
 
     const raw = this.loginForm.getRawValue();
     const credentials = buildCredentials(raw.email ?? '', raw.password ?? '');
 
-    this.authService.loginPracticante(credentials).subscribe({
-      next: () => this.router.navigate(['/practitioner/dashboard']),
-      error: () => {
-        this.confirmDialog.confirm({
-          title: 'No se pudo iniciar sesión',
-          message: 'Credenciales incorrectas o no es un usuario practicante.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    this.loading.set(true);
+    try {
+      await this.authService.loginPracticante(credentials);
+      this.router.navigate(['/practitioner/dashboard']);
+    } catch (err) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo iniciar sesión',
+        message: 'Credenciales incorrectas o no es un usuario practicante.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

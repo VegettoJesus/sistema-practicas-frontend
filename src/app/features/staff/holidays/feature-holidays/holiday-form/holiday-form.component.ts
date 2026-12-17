@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
 
 import { HolidaysApiService } from '../../data-access/holidays-api.service';
-import { HOLIDAY_TYPES, HolidayType } from '../../data-access/holiday.model';
+import { HolidaysStore } from '../../data-access/holidays-store.service';
+import { HOLIDAY_TYPES, HolidayPayload, HolidayType } from '../../data-access/holiday.model';
 
 @Component({
   selector: 'app-holiday-form',
@@ -20,6 +20,7 @@ export class HolidayFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private holidayService = inject(HolidaysApiService);
+  private store = inject(HolidaysStore);
 
   isEditMode = false;
   holidayId: string | null = null;
@@ -66,34 +67,32 @@ export class HolidayFormComponent implements OnInit {
     }
   }
 
-  private loadHoliday(id: string): void {
+  private async loadHoliday(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.holidayService.getById(id).pipe(
-      finalize(() => this.loading.set(false))
-    ).subscribe({
-      next: h => {
-        this.form.patchValue({
-          name: h.name,
-          type: (h.type as HolidayType) ?? null,
-          recurring: h.recurring,
-          date: h.date ?? null,
-          month: h.month ?? null,
-          day: h.day ?? null,
-          startTime: h.startTime ? h.startTime.substring(0, 5) : null,
-          endTime: h.endTime ? h.endTime.substring(0, 5) : null,
-          active: h.active
-        });
-      },
-      error: err => {
-        console.error(err);
-        this.errorMessage.set('No se pudo cargar el feriado.');
-      }
-    });
+    try {
+      const h = await this.holidayService.getById(id);
+      this.form.patchValue({
+        name: h.name,
+        type: (h.type as HolidayType) ?? null,
+        recurring: h.recurring,
+        date: h.date ?? null,
+        month: h.month ?? null,
+        day: h.day ?? null,
+        startTime: h.startTime ? h.startTime.substring(0, 5) : null,
+        endTime: h.endTime ? h.endTime.substring(0, 5) : null,
+        active: h.active
+      });
+    } catch (err) {
+      console.error(err);
+      this.errorMessage.set('No se pudo cargar el feriado.');
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -121,33 +120,31 @@ export class HolidayFormComponent implements OnInit {
     this.saving.set(true);
     this.errorMessage.set(null);
 
-    const payload: any = {
-      name: raw.name,
+    const payload: HolidayPayload = {
+      name: raw.name ?? '',
       type: raw.type,
-      recurring: raw.recurring,
+      recurring: raw.recurring ?? false,
       date: raw.recurring ? null : raw.date,
       month: raw.recurring ? raw.month : null,
       day: raw.recurring ? raw.day : null,
       startTime: raw.startTime ? `${raw.startTime}:00` : null,
       endTime: raw.endTime ? `${raw.endTime}:00` : null,
-      active: raw.active
+      active: raw.active ?? true
     };
 
-    const request = this.isEditMode && this.holidayId
-      ? this.holidayService.update(this.holidayId, payload)
-      : this.holidayService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/holidays']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage.set(err?.error?.message || 'No se pudo guardar el feriado.');
+    try {
+      if (this.isEditMode && this.holidayId) {
+        await this.store.update(this.holidayId, payload);
+      } else {
+        await this.store.create(payload);
       }
-    });
+      this.router.navigate(['/staff/holidays']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage.set(err?.error?.message || 'No se pudo guardar el feriado.');
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void { this.router.navigate(['/staff/holidays']); }

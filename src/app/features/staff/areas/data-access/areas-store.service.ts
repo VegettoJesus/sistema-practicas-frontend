@@ -1,69 +1,70 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { environment } from '@env';
 import { AreasApiService } from './areas-api.service';
-import { Area, AreaPayload } from './area.model';
+import { Area, AreaDTO, AreaPayload } from './area.model';
+import { toAreaModel } from '../util/area.mapper';
 import { filterAreas } from '../util/area-filter.util';
 
-@Injectable()   
+@Injectable()
 export class AreasStore {
   private api = inject(AreasApiService);
 
-  private readonly _areas = signal<Area[]>([]);
-  private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly resource = httpResource<AreaDTO[]>(() => ({
+    url: `${environment.apiUrl}/areas`
+  }));
 
-  readonly areas = this._areas.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
   readonly search = signal('');
   readonly statusFilter = signal<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   readonly currentPage = signal(1);
   readonly pageSize = signal(10);
 
+  readonly areas = computed<Area[]>(() => {
+    if (!this.resource.hasValue()) return [];
+    return this.resource.value().map(toAreaModel);
+  });
+
+  readonly loading = computed(() => this.resource.isLoading());
+
+  readonly error = computed(() => {
+    if (!this.resource.error()) return null;
+    return this.resource.statusCode() === 403
+      ? 'No tienes permisos para ver áreas.'
+      : 'No se pudieron cargar las áreas.';
+  });
+
+  async create(payload: AreaPayload): Promise<Area> {
+    const created = await this.api.create(payload);
+    this.resource.reload();
+    return created;
+  }
+
+  async update(id: string, payload: AreaPayload): Promise<Area> {
+    const updated = await this.api.update(id, payload);
+    this.resource.reload();
+    return updated;
+  }
+
   readonly filtered = computed(() =>
-    filterAreas(this._areas(), this.search(), this.statusFilter())
+    filterAreas(this.areas(), this.search(), this.statusFilter())
   );
 
   readonly totalItems = computed(() => this.filtered().length);
 
-  load(): void {
-    this._loading.set(true);
-    this._error.set(null);
-    this.api.list().subscribe({
-      next: data => {
-        this._areas.set(data);
-        this._loading.set(false);
-      },
-      error: err => {
-        this._error.set(
-          err?.status === 403
-            ? 'No tienes permisos para ver áreas.'
-            : 'No se pudieron cargar las áreas.'
-        );
-        this._loading.set(false);
-      }
-    });
+  reload(): void {
+    this.resource.reload();
   }
 
-  create(payload: AreaPayload) {
-    return this.api.create(payload);
-  }
-
-  update(id: string, payload: AreaPayload) {
-    return this.api.update(id, payload);
-  }
-
-  disable(area: Area) {
-    return this.api.remove(area.id);
-  }
-
-  markInactive(id: string): void {
-    this._areas.update(list =>
-      list.map(x => (x.id === id ? { ...x, active: false } : x))
-    );
+  async disable(area: Area): Promise<void> {
+    await this.api.remove(area.id);
+    this.resource.reload();
   }
 
   setSearch(v: string): void { this.search.set(v); this.currentPage.set(1); }
   setStatus(v: 'ALL' | 'ACTIVE' | 'INACTIVE'): void { this.statusFilter.set(v); this.currentPage.set(1); }
-  setPage(page: number): void { this.currentPage.set(page); }
+  setPageEvent(e: { page: number; pageSize: number }): void {
+    this.pageSize.set(e.pageSize);
+    this.currentPage.set(e.page);
+  }
   setPageSize(size: number): void { this.pageSize.set(size); this.currentPage.set(1); }
 }

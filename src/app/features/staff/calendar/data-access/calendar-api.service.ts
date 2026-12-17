@@ -1,37 +1,41 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
-import {
-  CalendarEntry, CalendarDTO, CalendarPayload
-} from './calendar.model';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
+import { CalendarEntry, CalendarDTO, CalendarPayload } from './calendar.model';
 import { toCalendarModel, toCalendarDTO } from '../util/calendar.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class CalendarApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/calendario';
+  private apiUrl = `${environment.apiUrl}/calendario`;
 
-  list(): Observable<CalendarEntry[]> {
-    return this.http.get<CalendarDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toCalendarModel)));
+  async list(): Promise<CalendarEntry[]> {
+    const dtos = await firstValueFrom(this.http.get<CalendarDTO[]>(this.apiUrl));
+    return dtos.map(toCalendarModel);
   }
 
-  getById(id: string): Observable<CalendarEntry> {
-    return this.http.get<CalendarDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toCalendarModel));
+  async getById(id: string): Promise<CalendarEntry> {
+    const dto = await firstValueFrom(this.http.get<CalendarDTO>(`${this.apiUrl}/${id}`));
+    return toCalendarModel(dto);
   }
 
-  create(payload: CalendarPayload): Observable<CalendarEntry> {
-    return this.http.post<CalendarDTO>(this.apiUrl, toCalendarDTO(payload))
-      .pipe(map(toCalendarModel));
+  async create(payload: CalendarPayload): Promise<CalendarEntry> {
+    const dto = await firstValueFrom(
+      this.http.post<CalendarDTO>(this.apiUrl, toCalendarDTO(payload))
+    );
+    return toCalendarModel(dto);
   }
 
-  update(id: string, payload: CalendarPayload): Observable<CalendarEntry> {
-    return this.http.put<CalendarDTO>(`${this.apiUrl}/${id}`, toCalendarDTO(payload))
-      .pipe(map(toCalendarModel));
+  async update(id: string, payload: CalendarPayload): Promise<CalendarEntry> {
+    const dto = await firstValueFrom(
+      this.http.put<CalendarDTO>(`${this.apiUrl}/${id}`, toCalendarDTO(payload))
+    );
+    return toCalendarModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

@@ -43,7 +43,7 @@
     <div class="empty-state">
       <i class="bi bi-exclamation-triangle"></i>
       <p>{{ store.error() }}</p>
-      <button class="btn-secondary-modern" (click)="store.load()">Reintentar</button>
+      <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
     </div>
   }
   @else if (store.filtered().length === 0) {

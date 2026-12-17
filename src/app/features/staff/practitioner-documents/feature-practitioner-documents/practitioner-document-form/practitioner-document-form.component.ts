@@ -3,9 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { PractitionerDocumentsApiService } from '../../data-access/practitioner-documents-api.service';
+import { PractitionerDocumentsStore } from '../../data-access/practitioner-documents-store.service';
+import { PractitionerDocumentPayload } from '../../data-access/practitioner-document.model';
 import {
   buildSuggestedFileName, formatFileSize, renamePdfFile
 } from '../../util/document-filename.util';
@@ -27,6 +29,7 @@ export class PractitionerDocumentFormComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private documentService = inject(PractitionerDocumentsApiService);
+  private store = inject(PractitionerDocumentsStore);
   private documentTypeService = inject(DocumentTypesApiService);
   private practitionerService = inject(PractitionersApiService);
 
@@ -78,57 +81,59 @@ export class PractitionerDocumentFormComponent implements OnInit {
     }
   }
 
-  private loadEditModeData(id: string): void {
+  private async loadEditModeData(id: string): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    forkJoin({
-      practitioners: this.practitionerService.list(),
-      documentTypes: this.documentTypeService.list(),
-      document: this.documentService.getById(id)
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: ({ practitioners, documentTypes, document }) => {
-        this.practitioners.set(practitioners);
-        this.documentTypes.set(
-          documentTypes.filter(d => d.active || d.id === document.documentTypeId)
-        );
-        this.existingFileUrl.set(document.fileUrl);
-        this.existingFileName.set(document.name);
+    try {
+      const [practitioners, documentTypes, document] = await Promise.all([
+        this.practitionerService.list(),
+        this.documentTypeService.list(),                      
+        this.documentService.getById(id)                      
+      ]);
 
-        queueMicrotask(() => {
-          this.form.patchValue({
-            practitionerId: document.practitionerId,
-            documentTypeId: document.documentTypeId,
-            active: document.active
-          });
-          this.form.get('practitionerId')?.disable();
-          this.form.get('documentTypeId')?.disable();
+      this.practitioners.set(practitioners);
+      this.documentTypes.set(
+        documentTypes.filter(d => d.active || d.id === document.documentTypeId)
+      );
+      this.existingFileUrl.set(document.fileUrl);
+      this.existingFileName.set(document.name);
+
+      queueMicrotask(() => {
+        this.form.patchValue({
+          practitionerId: document.practitionerId,
+          documentTypeId: document.documentTypeId,
+          active: document.active
         });
-      },
-      error: err => {
-        console.error('Error cargando:', err);
-        this.errorMessage = 'No se pudieron cargar los datos del documento.';
-      }
-    });
+        this.form.get('practitionerId')?.disable();
+        this.form.get('documentTypeId')?.disable();
+      });
+    } catch (err) {
+      console.error('Error cargando:', err);
+      this.errorMessage = 'No se pudieron cargar los datos del documento.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
-  private loadCatalogs(): void {
+  private async loadCatalogs(): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    forkJoin({
-      practitioners: this.practitionerService.list(),
-      documentTypes: this.documentTypeService.listActive()
-    }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: ({ practitioners, documentTypes }) => {
-        this.practitioners.set(practitioners);
-        this.documentTypes.set(documentTypes);
-      },
-      error: err => {
-        console.error('Error cargando catálogos:', err);
-        this.errorMessage = 'No se pudieron cargar los catálogos.';
-      }
-    });
+    try {
+      const [practitioners, documentTypes] = await Promise.all([
+        this.practitionerService.list(),
+        this.documentTypeService.listActive()
+      ]);
+
+      this.practitioners.set(practitioners);
+      this.documentTypes.set(documentTypes);
+    } catch (err) {
+      console.error('Error cargando catálogos:', err);
+      this.errorMessage = 'No se pudieron cargar los catálogos.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   onFileSelected(event: Event): void {
@@ -141,8 +146,7 @@ export class PractitionerDocumentFormComponent implements OnInit {
   onFileDropped(event: DragEvent): void {
     event.preventDefault();
     this.isDragging.set(false);
-    const file = event.dataTransfer?.files?.[0] ?? null;
-    this.handleFile(file);
+    this.handleFile(event.dataTransfer?.files?.[0] ?? null);
   }
 
   onDragOver(event: DragEvent): void {
@@ -208,7 +212,7 @@ export class PractitionerDocumentFormComponent implements OnInit {
     this.fileName.set(this.buildSuggested(file));
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     this.errorMessage = null;
     this.fileError.set(null);
 
@@ -226,70 +230,53 @@ export class PractitionerDocumentFormComponent implements OnInit {
 
     this.saving.set(true);
 
-    if (!this.isEditMode) {
-      const raw = this.form.getRawValue();
-      const renamed = renamePdfFile(file!, this.fileName());
-      this.documentService.upload(
-        raw.practitionerId!,
-        raw.documentTypeId!,
-        renamed
-      ).subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.router.navigate(['/staff/practitioner-documents']);
-        },
-        error: err => {
-          console.error(err);
-          this.saving.set(false);
-          this.errorMessage = err?.error?.message || 'No se pudo subir el documento.';
-        }
-      });
-      return;
-    }
+    try {
+      if (!this.isEditMode) {
+        const raw = this.form.getRawValue();
+        const renamed = renamePdfFile(file!, this.fileName());
+        await this.documentService.upload(
+          raw.practitionerId!,
+          raw.documentTypeId!,
+          renamed
+        );
+        this.store.reload();
+        this.router.navigate(['/staff/practitioner-documents']);
+        return;
+      }
 
-    const documentId = this.documentId!;
+      const documentId = this.documentId!;
 
-    if (file) {
-      const renamed = renamePdfFile(file, this.fileName());
+      if (file) {
+        const renamed = renamePdfFile(file, this.fileName());
+        const active = this.form.get('active')!.value ?? true;
+        await this.documentService.replaceFile(documentId, renamed, active);
+        this.store.reload();
+        this.router.navigate(['/staff/practitioner-documents']);
+        return;
+      }
+
       const active = this.form.get('active')!.value ?? true;
-      this.documentService.replaceFile(documentId, renamed, active).subscribe({
-        next: () => {
-          this.saving.set(false);
-          this.router.navigate(['/staff/practitioner-documents']);
-        },
-        error: err => {
-          console.error(err);
-          this.saving.set(false);
-          this.errorMessage = err?.error?.message || 'No se pudo reemplazar el archivo.';
-        }
-      });
-      return;
+      await this.updateActive(documentId, active);
+      this.store.reload();
+      this.router.navigate(['/staff/practitioner-documents']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar el documento.';
+    } finally {
+      this.saving.set(false);
     }
-
-    const active = this.form.get('active')!.value ?? true;
-    this.updateActive(documentId, active);
   }
 
-  private updateActive(id: string, active: boolean): void {
+  private async updateActive(id: string, active: boolean): Promise<void> {
     const raw = this.form.getRawValue();
-    const payload: any = {
-      practitionerId: raw.practitionerId,
-      documentTypeId: raw.documentTypeId,
-      name: this.existingFileName(),
-      fileUrl: this.existingFileUrl(),
+    const payload: PractitionerDocumentPayload = {
+      practitionerId: raw.practitionerId ?? '',
+      documentTypeId: raw.documentTypeId ?? '',
+      name: this.existingFileName() ?? '',
+      fileUrl: this.existingFileUrl() ?? '',
       active
     };
-    this.documentService.update(id, payload).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/practitioner-documents']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo actualizar el documento.';
-      }
-    });
+    await this.documentService.update(id, payload);
   }
 
   cancel(): void { this.router.navigate(['/staff/practitioner-documents']); }

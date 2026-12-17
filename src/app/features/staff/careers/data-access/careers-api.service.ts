@@ -1,35 +1,41 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { Career, CareerDTO, CareerPayload } from './career.model';
 import { toCareerModel, toCareerDTO } from '../util/career.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class CareersApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/carreras';
+  private apiUrl = `${environment.apiUrl}/carreras`;
 
-  list(): Observable<Career[]> {
-    return this.http.get<CareerDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toCareerModel)));
+  async list(): Promise<Career[]> {
+    const dtos = await firstValueFrom(this.http.get<CareerDTO[]>(this.apiUrl));
+    return dtos.map(toCareerModel);
   }
 
-  getById(id: string): Observable<Career> {
-    return this.http.get<CareerDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toCareerModel));
+  async getById(id: string): Promise<Career> {
+    const dto = await firstValueFrom(this.http.get<CareerDTO>(`${this.apiUrl}/${id}`));
+    return toCareerModel(dto);
   }
 
-  create(payload: CareerPayload): Observable<Career> {
-    return this.http.post<CareerDTO>(this.apiUrl, toCareerDTO(payload))
-      .pipe(map(toCareerModel));
+  async create(payload: CareerPayload): Promise<Career> {
+    const dto = await firstValueFrom(
+      this.http.post<CareerDTO>(this.apiUrl, toCareerDTO(payload))
+    );
+    return toCareerModel(dto);
   }
 
-  update(id: string, payload: CareerPayload): Observable<Career> {
-    return this.http.put<CareerDTO>(`${this.apiUrl}/${id}`, toCareerDTO(payload))
-      .pipe(map(toCareerModel));
+  async update(id: string, payload: CareerPayload): Promise<Career> {
+    const dto = await firstValueFrom(
+      this.http.put<CareerDTO>(`${this.apiUrl}/${id}`, toCareerDTO(payload))
+    );
+    return toCareerModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

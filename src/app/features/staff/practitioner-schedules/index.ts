@@ -14,9 +14,11 @@ export { DAYS_OF_WEEK, EXCEPTION_TYPES } from './data-access/schedule.model';
 
 export {
   dayLabel, exceptionTypeLabel, exceptionTypeColor,
-  typeNeedsHours, toInputTime, toApiTime, formatDate
-} from './util/schedule-labels.util';
-export { sortSchedules, sortExceptions } from './util/schedule-sort.util';
+  typeNeedsHours, toInputTime, toApiTime, formatDate,
+  sortSchedules, sortExceptions,
+  toScheduleModel, toScheduleDTO,
+  toScheduleExceptionModel, toScheduleExceptionDTO
+} from './util';
 
 export {
   DayPillComponent, ExceptionTypeBadgeComponent, ScheduleStatusPillComponent

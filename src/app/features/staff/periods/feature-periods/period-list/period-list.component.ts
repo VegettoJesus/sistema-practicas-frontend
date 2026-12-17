@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -28,7 +28,7 @@ import { formatPeriodDate, isCurrentPeriod } from '../../util/period-current.uti
   templateUrl: './period-list.component.html',
   styleUrl: './period-list.component.scss'
 })
-export class PeriodListComponent implements OnInit {
+export class PeriodListComponent {
   protected readonly store = inject(PeriodsStore);
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -40,8 +40,6 @@ export class PeriodListComponent implements OnInit {
     paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize())
   );
 
-  ngOnInit(): void { this.store.load(); }
-
   async remove(p: Period): Promise<void> {
     const confirmed = await this.confirmDialog.confirm({
       title: '¿Deshabilitar periodo?',
@@ -52,26 +50,22 @@ export class PeriodListComponent implements OnInit {
     });
     if (!confirmed) return;
 
-    this.store.remove(p.id).subscribe({
-      next: () => this.store.markInactive(p.id),
-      error: err => {
-        console.error(err);
-        this.confirmDialog.confirm({
-          title: 'No se pudo deshabilitar',
-          message: err?.error?.message || 'Ocurrió un error al deshabilitar el periodo.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    try {
+      await this.store.remove(p.id);
+    } catch (err) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo deshabilitar',
+        message: 'Ocurrió un error al deshabilitar el periodo.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    }
   }
 
   onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
   onStatusChange(e: Event): void { this.store.setStatus((e.target as HTMLSelectElement).value); }
   onTypeChange(e: Event): void { this.store.setType((e.target as HTMLSelectElement).value); }
-  onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
-  }
+  onPageChange(e: PageEvent): void { this.store.setPageEvent(e); }
 }

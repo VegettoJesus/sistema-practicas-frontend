@@ -37,6 +37,8 @@
       "@staff/practitioner-documents":  ["./src/app/features/staff/practitioner-documents/index.ts"],
       "@staff/dashboard":               ["./src/app/features/staff/dashboard/index.ts"],
       "@features/auth": ["./src/app/features/auth/index.ts"],
+      "@env":      ["./src/environments/environment.ts"],
+      "@env-prod": ["./src/environments/environment.prod.ts"],
       "@core/*":                        ["./src/app/core/*"]
     }
   },

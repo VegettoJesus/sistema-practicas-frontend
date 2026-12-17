@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -26,7 +26,7 @@ import { initialsFromName } from '../../util/practitioner-status.util';
   templateUrl: './practitioner-list.component.html',
   styleUrl: './practitioner-list.component.scss'
 })
-export class PractitionerListComponent implements OnInit {
+export class PractitionerListComponent {
   protected readonly store = inject(PractitionersStore);
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -35,8 +35,6 @@ export class PractitionerListComponent implements OnInit {
   readonly paginated = computed(() =>
     paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize())
   );
-
-  ngOnInit(): void { this.store.load(); }
 
   async remove(p: Practitioner): Promise<void> {
     const ok = await this.confirmDialog.confirm({
@@ -47,25 +45,23 @@ export class PractitionerListComponent implements OnInit {
     });
     if (!ok) return;
 
-    this.store.remove(p.id).subscribe({
-      next: () => this.store.markRemoved(p.id),
-      error: err => {
-        console.error(err);
-        this.confirmDialog.confirm({
-          title: 'No se pudo eliminar',
-          message: 'Ocurrió un error al eliminar el practicante. Intenta nuevamente.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    try {
+      await this.store.remove(p.id);
+    } catch (err) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo eliminar',
+        message: 'Ocurrió un error al eliminar el practicante. Intenta nuevamente.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    }
   }
 
   onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
   onStatusChange(e: Event): void { this.store.setStatus((e.target as HTMLSelectElement).value); }
   onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
+    this.store.setPageEvent(e);
   }
 }

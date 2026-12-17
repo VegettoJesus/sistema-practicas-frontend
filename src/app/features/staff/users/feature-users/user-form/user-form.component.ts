@@ -2,10 +2,9 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, of } from 'rxjs';
 
 import { UsersApiService } from '../../data-access/users-api.service';
-import { Gender, GENDER_OPTIONS, User } from '../../data-access/user.model';
+import { Gender, GENDER_OPTIONS, User, UserPayload } from '../../data-access/user.model';
 import { roleLabel as labelFor } from '../../util/user-labels.util';
 
 import { RolesApiService, Role } from '@staff/roles';
@@ -68,6 +67,7 @@ export class UserFormComponent implements OnInit {
     this.isEditMode = !!this.userId;
 
     this.loadRolesAndUser();
+
     this.form.valueChanges.subscribe(() => {
       if (this.isEditMode) return;
       const requiredMsg = 'Debes indicar una contraseña o un número de documento.';
@@ -76,30 +76,32 @@ export class UserFormComponent implements OnInit {
     });
   }
 
-  private loadRolesAndUser(): void {
+  private async loadRolesAndUser(): Promise<void> {
     this.loading.set(true);
     this.errorMessage = null;
 
-    const roles$ = this.roleService.list();
-    const areas$ = this.areaService.list();
-    const user$ = this.isEditMode && this.userId
-      ? this.userService.getById(this.userId)
-      : of(null);
+    try {
+      const userPromise: Promise<User | null> =
+        this.isEditMode && this.userId
+          ? this.userService.getById(this.userId)
+          : Promise.resolve(null);
 
-    forkJoin({ roles: roles$, areas: areas$, user: user$ })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: ({ roles, areas, user }) => {
-          this.availableRoles = roles;
-          this.areas.set(areas.filter(a => a.active));
-          this.buildRolesArray(roles);
-          if (user) this.patchUser(user);
-        },
-        error: err => {
-          console.error('Error al cargar:', err);
-          this.errorMessage = 'No se pudieron cargar los datos iniciales.';
-        }
-      });
+      const [roles, areas, user] = await Promise.all([
+        this.roleService.list(),
+        this.areaService.list(),
+        userPromise
+      ]);
+
+      this.availableRoles = roles;
+      this.areas.set(areas.filter(a => a.active));
+      this.buildRolesArray(roles);
+      if (user) this.patchUser(user);
+    } catch (err) {
+      console.error('Error al cargar:', err);
+      this.errorMessage = 'No se pudieron cargar los datos iniciales.';
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   private buildRolesArray(roles: Role[]): void {
@@ -139,7 +141,7 @@ export class UserFormComponent implements OnInit {
     }
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -163,36 +165,36 @@ export class UserFormComponent implements OnInit {
     this.errorMessage = null;
 
     const raw = this.form.value;
-    const payload: any = {
-      firstName: raw.firstName,
-      lastName: raw.lastName,
-      email: raw.email,
+
+    const payload: UserPayload = {
+      firstName: raw.firstName!,
+      lastName: raw.lastName!,
+      email: raw.email!,
       documentNumber: raw.documentNumber || undefined,
       phone: raw.phone || undefined,
-      gender: raw.gender || null,
-      active: raw.active,
+      gender: (raw.gender as Gender) || null,
+      active: raw.active ?? true,
       areaId: raw.areaId || null,
       roles: selectedRoles
     };
+
     if (raw.password && raw.password.trim().length > 0) {
       payload.password = raw.password.trim();
     }
 
-    const request = this.isEditMode && this.userId
-      ? this.userService.update(this.userId, payload)
-      : this.userService.create(payload);
-
-    request.subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/staff/users']);
-      },
-      error: err => {
-        console.error(err);
-        this.saving.set(false);
-        this.errorMessage = err?.error?.message || 'No se pudo guardar el usuario.';
+    try {
+      if (this.isEditMode && this.userId) {
+        await this.userService.update(this.userId, payload);
+      } else {
+        await this.userService.create(payload);
       }
-    });
+      this.router.navigate(['/staff/users']);
+    } catch (err: any) {
+      console.error(err);
+      this.errorMessage = err?.error?.message || 'No se pudo guardar el usuario.';
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   cancel(): void {

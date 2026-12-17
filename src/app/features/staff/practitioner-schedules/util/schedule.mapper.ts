@@ -9,12 +9,12 @@ export function toScheduleModel(dto: ScheduleDTO): Schedule {
     startTime: dto.horaInicio,
     endTime: dto.horaFin,
     validFrom: dto.vigenteDesde,
-    validUntil: dto.vigenteHasta,
+    validUntil: dto.vigenteHasta ?? undefined,
     active: dto.activo
   };
 }
 
-export function toScheduleDTO(payload: SchedulePayload): any {
+export function toScheduleDTO(payload: SchedulePayload): Omit<ScheduleDTO, 'id' | 'practicanteNombre'> {
   return {
     practicanteId: payload.practitionerId,
     diaSemana: payload.dayOfWeek,

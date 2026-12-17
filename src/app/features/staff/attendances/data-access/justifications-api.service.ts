@@ -1,52 +1,69 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import { Justification, JustificationDTO } from './justification.model';
 import { toJustificationModel } from '../util/justification.mapper';
 
 @Injectable({ providedIn: 'root' })
 export class JustificationsApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/justificaciones';
-  private baseUrl = 'http://localhost:8080';
+  private apiUrl = `${environment.apiUrl}/justificaciones`;
+  private fileBaseUrl = environment.fileBaseUrl;
 
-  list(): Observable<Justification[]> {
-    return this.http.get<JustificationDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(d => toJustificationModel(d, this.baseUrl))));
+  async list(): Promise<Justification[]> {
+    const dtos = await firstValueFrom(this.http.get<JustificationDTO[]>(this.apiUrl));
+    return dtos.map(d => toJustificationModel(d, this.fileBaseUrl));
   }
 
-  listPending(): Observable<Justification[]> {
-    return this.http.get<JustificationDTO[]>(`${this.apiUrl}/pendientes`)
-      .pipe(map(dtos => dtos.map(d => toJustificationModel(d, this.baseUrl))));
+  async listPending(): Promise<Justification[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<JustificationDTO[]>(`${this.apiUrl}/pendientes`)
+    );
+    return dtos.map(d => toJustificationModel(d, this.fileBaseUrl));
   }
 
-  listByAttendance(attendanceId: string): Observable<Justification[]> {
-    return this.http.get<JustificationDTO[]>(`${this.apiUrl}/asistencia/${attendanceId}`)
-      .pipe(map(dtos => dtos.map(d => toJustificationModel(d, this.baseUrl))));
+  async listByAttendance(attendanceId: string): Promise<Justification[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<JustificationDTO[]>(`${this.apiUrl}/asistencia/${attendanceId}`)
+    );
+    return dtos.map(d => toJustificationModel(d, this.fileBaseUrl));
   }
 
-  upload(attendanceId: string, type: string, description: string, file?: File | null): Observable<Justification> {
+  async upload(
+    attendanceId: string,
+    type: string,
+    description: string,
+    file?: File | null
+  ): Promise<Justification> {
     const formData = new FormData();
     formData.append('asistenciaId', attendanceId);
     formData.append('tipo', type);
     formData.append('descripcion', description);
     if (file) formData.append('file', file);
 
-    return this.http.post<JustificationDTO>(`${this.apiUrl}/upload`, formData)
-      .pipe(map(dto => toJustificationModel(dto, this.baseUrl)));
+    const dto = await firstValueFrom(
+      this.http.post<JustificationDTO>(`${this.apiUrl}/upload`, formData)
+    );
+    return toJustificationModel(dto, this.fileBaseUrl);
   }
 
-  approve(id: string): Observable<Justification> {
-    return this.http.post<JustificationDTO>(`${this.apiUrl}/${id}/aprobar`, {})
-      .pipe(map(dto => toJustificationModel(dto, this.baseUrl)));
+  async approve(id: string): Promise<Justification> {
+    const dto = await firstValueFrom(
+      this.http.post<JustificationDTO>(`${this.apiUrl}/${id}/aprobar`, {})
+    );
+    return toJustificationModel(dto, this.fileBaseUrl);
   }
 
-  reject(id: string, reason: string): Observable<Justification> {
-    return this.http.post<JustificationDTO>(`${this.apiUrl}/${id}/rechazar`, { motivo: reason })
-      .pipe(map(dto => toJustificationModel(dto, this.baseUrl)));
+  async reject(id: string, reason: string): Promise<Justification> {
+    const dto = await firstValueFrom(
+      this.http.post<JustificationDTO>(`${this.apiUrl}/${id}/rechazar`, { motivo: reason })
+    );
+    return toJustificationModel(dto, this.fileBaseUrl);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

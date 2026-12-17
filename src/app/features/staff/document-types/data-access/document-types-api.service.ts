@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+import { environment } from '@env';
 import {
   DocumentType, DocumentTypeDTO, DocumentTypePayload
 } from './document-type.model';
@@ -9,34 +11,40 @@ import { toDocumentTypeModel, toDocumentTypeDTO } from '../util/document-type.ma
 @Injectable({ providedIn: 'root' })
 export class DocumentTypesApiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/tipos-documentos';
+  private apiUrl = `${environment.apiUrl}/tipos-documentos`;
 
-  list(): Observable<DocumentType[]> {
-    return this.http.get<DocumentTypeDTO[]>(this.apiUrl)
-      .pipe(map(dtos => dtos.map(toDocumentTypeModel)));
+  async list(): Promise<DocumentType[]> {
+    const dtos = await firstValueFrom(this.http.get<DocumentTypeDTO[]>(this.apiUrl));
+    return dtos.map(toDocumentTypeModel);
   }
 
-  listActive(): Observable<DocumentType[]> {
-    return this.http.get<DocumentTypeDTO[]>(`${this.apiUrl}/activos`)
-      .pipe(map(dtos => dtos.map(toDocumentTypeModel)));
+  async listActive(): Promise<DocumentType[]> {
+    const dtos = await firstValueFrom(
+      this.http.get<DocumentTypeDTO[]>(`${this.apiUrl}/activos`)
+    );
+    return dtos.map(toDocumentTypeModel);
   }
 
-  getById(id: string): Observable<DocumentType> {
-    return this.http.get<DocumentTypeDTO>(`${this.apiUrl}/${id}`)
-      .pipe(map(toDocumentTypeModel));
+  async getById(id: string): Promise<DocumentType> {
+    const dto = await firstValueFrom(this.http.get<DocumentTypeDTO>(`${this.apiUrl}/${id}`));
+    return toDocumentTypeModel(dto);
   }
 
-  create(payload: DocumentTypePayload): Observable<DocumentType> {
-    return this.http.post<DocumentTypeDTO>(this.apiUrl, toDocumentTypeDTO(payload))
-      .pipe(map(toDocumentTypeModel));
+  async create(payload: DocumentTypePayload): Promise<DocumentType> {
+    const dto = await firstValueFrom(
+      this.http.post<DocumentTypeDTO>(this.apiUrl, toDocumentTypeDTO(payload))
+    );
+    return toDocumentTypeModel(dto);
   }
 
-  update(id: string, payload: DocumentTypePayload): Observable<DocumentType> {
-    return this.http.put<DocumentTypeDTO>(`${this.apiUrl}/${id}`, toDocumentTypeDTO(payload))
-      .pipe(map(toDocumentTypeModel));
+  async update(id: string, payload: DocumentTypePayload): Promise<DocumentType> {
+    const dto = await firstValueFrom(
+      this.http.put<DocumentTypeDTO>(`${this.apiUrl}/${id}`, toDocumentTypeDTO(payload))
+    );
+    return toDocumentTypeModel(dto);
   }
 
-  remove(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  async remove(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`${this.apiUrl}/${id}`));
   }
 }

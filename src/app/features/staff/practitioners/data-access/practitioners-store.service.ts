@@ -1,19 +1,30 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { environment } from '@env';
 import { PractitionersApiService } from './practitioners-api.service';
 import { Practitioner } from './practitioner.model';
 import { filterPractitioners } from '../util/practitioner-filter.util';
 
-@Injectable()   
+@Injectable()
 export class PractitionersStore {
   private api = inject(PractitionersApiService);
 
-  private readonly _practitioners = signal<Practitioner[]>([]);
-  private readonly _loading = signal(false);
-  private readonly _error = signal<string | null>(null);
+  private readonly resource = httpResource<Practitioner[]>(() => ({
+    url: `${environment.apiUrl}/practicantes`
+  }));
 
-  readonly practitioners = this._practitioners.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly error = this._error.asReadonly();
+  readonly practitioners = computed<Practitioner[]>(() =>
+    this.resource.hasValue() ? this.resource.value() : []
+  );
+
+  readonly loading = computed(() => this.resource.isLoading());
+
+  readonly error = computed(() => {
+    if (!this.resource.error()) return null;
+    return this.resource.statusCode() === 403
+      ? 'No tienes permisos para ver practicantes.'
+      : 'No se pudieron cargar los practicantes.';
+  });
 
   readonly search = signal('');
   readonly statusFilter = signal<string>('ALL');
@@ -21,38 +32,25 @@ export class PractitionersStore {
   readonly pageSize = signal(10);
 
   readonly filtered = computed(() =>
-    filterPractitioners(this._practitioners(), this.search(), this.statusFilter())
+    filterPractitioners(this.practitioners(), this.search(), this.statusFilter())
   );
 
   readonly totalItems = computed(() => this.filtered().length);
 
-  load(): void {
-    this._loading.set(true);
-    this._error.set(null);
-
-    this.api.list().subscribe({
-      next: data => {
-        this._practitioners.set(data);
-        this._loading.set(false);
-      },
-      error: err => {
-        console.error(err);
-        this._error.set('No se pudieron cargar los practicantes.');
-        this._loading.set(false);
-      }
-    });
+  reload(): void {
+    this.resource.reload();
   }
 
-  remove(id: string) {
-    return this.api.remove(id);
-  }
-
-  markRemoved(id: string): void {
-    this._practitioners.update(list => list.filter(x => x.id !== id));
+  async remove(id: string): Promise<void> {
+    await this.api.remove(id);
+    this.resource.reload();
   }
 
   setSearch(v: string): void { this.search.set(v); this.currentPage.set(1); }
   setStatus(v: string): void { this.statusFilter.set(v); this.currentPage.set(1); }
-  setPage(p: number): void { this.currentPage.set(p); }
+  setPageEvent(e: { page: number; pageSize: number }): void {
+    this.pageSize.set(e.pageSize);
+    this.currentPage.set(e.page);
+  }
   setPageSize(s: number): void { this.pageSize.set(s); this.currentPage.set(1); }
 }

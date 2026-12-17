@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PaginationComponent } from '@shared/ui';
@@ -16,15 +16,13 @@ import { RoleStatusPillComponent, RoleTypePillComponent } from '../../ui';
   templateUrl: './role-list.component.html',
   styleUrl: './role-list.component.scss'
 })
-export class RoleListComponent implements OnInit {
+export class RoleListComponent {
   protected readonly store = inject(RolesStore);
   private confirmDialog = inject(ConfirmDialogService);
 
   readonly paginated = computed(() =>
     paginate(this.store.filtered(), this.store.currentPage(), this.store.pageSize())
   );
-
-  ngOnInit(): void { this.store.load(); }
 
   async remove(r: Role): Promise<void> {
     if (r.protected) return;
@@ -38,24 +36,22 @@ export class RoleListComponent implements OnInit {
     });
     if (!confirmed) return;
 
-    this.store.remove(r.id).subscribe({
-      next: () => this.store.markRemoved(r.id),
-      error: err => {
-        console.error(err);
-        this.confirmDialog.confirm({
-          title: 'No se pudo eliminar',
-          message: err?.error?.message || 'No se pudo eliminar el rol.',
-          confirmText: 'Entendido',
-          cancelText: '',
-          variant: 'warning'
-        });
-      }
-    });
+    try {
+      await this.store.remove(r.id);
+    } catch (err: any) {
+      console.error(err);
+      this.confirmDialog.confirm({
+        title: 'No se pudo eliminar',
+        message: err?.error?.message || 'No se pudo eliminar el rol.',
+        confirmText: 'Entendido',
+        cancelText: '',
+        variant: 'warning'
+      });
+    }
   }
 
   onSearch(e: Event): void { this.store.setSearch((e.target as HTMLInputElement).value); }
   onPageChange(e: PageEvent): void {
-    this.store.setPage(e.page);
-    this.store.setPageSize(e.pageSize);
+    this.store.setPageEvent(e);
   }
 }
