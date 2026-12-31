@@ -3,8 +3,13 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface LoginPracticanteRequest {
+  codigoAlumno: string;
+  password: string;
+}
+
 export interface LoginResponse {
   token: string;
   email: string;
-  roles: string[]; 
+  roles: string[];
 }

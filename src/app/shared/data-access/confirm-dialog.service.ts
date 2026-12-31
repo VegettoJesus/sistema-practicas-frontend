@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ConfirmVariant = 'danger' | 'warning' | 'info';
+export type ConfirmVariant = 'danger' | 'warning' | 'info' | 'success';
 export type DialogResult = boolean | string | null;
 
 export interface ConfirmOptions {

@@ -1,0 +1,313 @@
+<div class="detail-page">
+  <a routerLink="/staff/objectives" class="back-link">
+    <i class="bi bi-arrow-left"></i> Volver a objetivos
+  </a>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando objetivo...</p>
+    </div>
+  } @else if (errorMessage() && !objective()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ errorMessage() }}</p>
+      <button class="btn-secondary-modern" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (objective(); as obj) {
+
+    <!-- HEADER -->
+    <header class="detail-header">
+      <div class="header-main">
+        <div class="avatar-lg">{{ initials(obj.practitionerName) }}</div>
+        <div>
+          <h1 class="page-title">{{ obj.title }}</h1>
+          <p class="page-subtitle">
+            <i class="bi bi-person"></i> {{ obj.practitionerName || '—' }}
+            @if (obj.supervisorName) {
+              · <i class="bi bi-person-badge"></i> {{ obj.supervisorName }}
+            }
+          </p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <app-objective-status-pill [status]="obj.status" />
+        @if (canGrade()) {
+          <button class="btn-secondary-modern" (click)="openGradePanel()">
+            <i class="bi bi-star"></i> Calificar
+          </button>
+        }
+        @if (canEdit()) {
+          <button class="btn-secondary-modern" (click)="goToEdit()">
+            <i class="bi bi-pencil"></i> Editar
+          </button>
+        }
+        @if (canDelete()) {
+          <button class="btn-danger-modern" (click)="remove()">
+            <i class="bi bi-trash"></i> Eliminar
+          </button>
+        }
+      </div>
+    </header>
+
+    <!-- METADATA -->
+    <div class="meta-grid">
+      <div class="meta-card">
+        <div class="meta-icon primary"><i class="bi bi-calendar-event"></i></div>
+        <div>
+          <div class="meta-label">Fecha inicio</div>
+          <div class="meta-value">{{ obj.startDate ? (obj.startDate | date:'dd/MM/yyyy') : '—' }}</div>
+        </div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-icon warning"><i class="bi bi-calendar-x"></i></div>
+        <div>
+          <div class="meta-label">Fecha límite</div>
+          <div class="meta-value">{{ obj.dueDate ? (obj.dueDate | date:'dd/MM/yyyy') : '—' }}</div>
+        </div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-icon success"><i class="bi bi-star"></i></div>
+        <div>
+          <div class="meta-label">Calificación</div>
+          <div class="meta-value">
+            @if (obj.grade != null) {
+              <span class="grade-big">{{ obj.grade | number:'1.0-2' }} <small>/ 20</small></span>
+            } @else {
+              <span class="text-muted">Sin calificar</span>
+            }
+          </div>
+        </div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-icon info"><i class="bi bi-graph-up-arrow"></i></div>
+        <div>
+          <div class="meta-label">Avance</div>
+          <div class="meta-value">{{ obj.progressPercent }}%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-card">
+      <div class="progress-head">
+        <span>Progreso del objetivo</span>
+        <strong>{{ obj.completedChecklist }} / {{ obj.totalChecklist }} ítems</strong>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="obj.progressPercent"></div>
+      </div>
+    </div>
+
+    <!-- DESCRIPTION -->
+    @if (obj.description) {
+      <section class="content-card">
+        <h3 class="section-title"><i class="bi bi-text-paragraph"></i> Descripción</h3>
+        <p class="description">{{ obj.description }}</p>
+      </section>
+    }
+
+    <div class="two-col">
+      <!-- LEFT: CHECKLIST + FILES -->
+      <div>
+        <!-- CHECKLIST -->
+        <section class="content-card">
+          <h3 class="section-title">
+            <i class="bi bi-list-check"></i> Checklist
+            <span class="badge-count">{{ obj.completedChecklist }}/{{ obj.totalChecklist }}</span>
+          </h3>
+
+          @if ((obj.checklist ?? []).length === 0) {
+            <p class="empty-inline">Sin ítems en el checklist.</p>
+          } @else {
+            <ul class="checklist-list">
+              @for (item of obj.checklist; track item.id) {
+                <li class="checklist-item" [class.done]="item.completed">
+                  <button type="button"
+                          class="check-btn"
+                          [disabled]="togglingChecklistId() === item.id"
+                          (click)="toggleChecklist(item)">
+                    @if (togglingChecklistId() === item.id) {
+                      <span class="spinner-xs"></span>
+                    } @else {
+                      <i class="bi" [class.bi-check-lg]="item.completed"
+                                    [class.bi-circle]="!item.completed"></i>
+                    }
+                  </button>
+                  <div class="checklist-text">
+                    <span>{{ item.description }}</span>
+                    @if (item.completedAt) {
+                      <small class="checklist-meta">
+                        <i class="bi bi-check2"></i> {{ item.completedAt | date:'dd/MM/yyyy HH:mm' }}
+                      </small>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <!-- FILES -->
+        <section class="content-card">
+          <h3 class="section-title">
+            <i class="bi bi-paperclip"></i> Archivos
+            <span class="badge-count">{{ (obj.files ?? []).length }}</span>
+
+            <input type="file"
+                   #fileInput
+                   hidden
+                   accept=".jpg,.jpeg,.png,.pdf"
+                   (change)="onFileSelected($event)" />
+            <button class="btn-link" (click)="fileInput.click()"
+                    [disabled]="uploadingFile()">
+              @if (uploadingFile()) {
+                <span class="spinner-xs"></span> Subiendo...
+              } @else {
+                <i class="bi bi-plus-circle"></i> Subir archivo
+              }
+            </button>
+          </h3>
+
+          @if ((obj.files ?? []).length === 0) {
+            <p class="empty-inline">Aún no se han adjuntado archivos.</p>
+          } @else {
+            <div class="files-grid">
+              @for (file of obj.files; track file.id) {
+                <div class="file-card">
+                  @if (isImage(file)) {
+                    <a class="file-preview" [href]="fileUrl(file)" target="_blank">
+                      <img [src]="fileUrl(file)" [alt]="file.name" />
+                    </a>
+                  } @else {
+                    <a class="file-preview pdf" [href]="fileUrl(file)" target="_blank">
+                      <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                  }
+                  <div class="file-info">
+                    <div class="file-name" [title]="file.name">{{ file.name }}</div>
+                    <div class="file-meta">
+                      {{ file.uploadedByName || '—' }}
+                      @if (file.createdAt) { · {{ file.createdAt | timeAgo }} }
+                    </div>
+                  </div>
+                  <div class="file-actions">
+                    <a class="icon-btn" [href]="fileUrl(file)" target="_blank" title="Abrir">
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <input type="file"
+                           hidden
+                           accept=".jpg,.jpeg,.png,.pdf"
+                           #replaceInput
+                           (change)="onReplaceSelected($event, file)" />
+                    <button class="icon-btn" (click)="replaceInput.click()" title="Reemplazar">
+                      <i class="bi bi-arrow-repeat"></i>
+                    </button>
+                    <button class="icon-btn danger" (click)="deleteFile(file)" title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- RIGHT: COMMENTS -->
+      <aside>
+        <section class="content-card sticky">
+          <h3 class="section-title">
+            <i class="bi bi-chat-dots"></i> Comentarios
+            <span class="badge-count">{{ (obj.comments ?? []).length }}</span>
+          </h3>
+
+          <div class="comments-list">
+            @if ((obj.comments ?? []).length === 0) {
+              <p class="empty-inline">Sé el primero en comentar.</p>
+            } @else {
+              @for (c of obj.comments; track c.id) {
+                <div class="comment-item">
+                  <div class="comment-avatar">{{ initials(c.authorName) }}</div>
+                  <div class="comment-body">
+                    <div class="comment-head">
+                      <strong>{{ c.authorName || 'Usuario' }}</strong>
+                      @if (c.authorRole) {
+                        <span class="role-badge">{{ c.authorRole }}</span>
+                      }
+                      @if (c.createdAt) {
+                        <small class="comment-time">{{ c.createdAt | timeAgo }}</small>
+                      }
+                    </div>
+                    <p class="comment-text">{{ c.content }}</p>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <div class="comment-editor">
+            <textarea
+              rows="3"
+              class="form-input"
+              placeholder="Escribe un comentario..."
+              [ngModel]="commentText()"
+              (ngModelChange)="commentText.set($event)"></textarea>
+            <button class="btn-primary-modern"
+                    [disabled]="postingComment() || !commentText().trim()"
+                    (click)="postComment()">
+              @if (postingComment()) {
+                <span class="spinner-xs"></span> Enviando...
+              } @else {
+                <i class="bi bi-send"></i> Enviar
+              }
+            </button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- GRADE PANEL (modal) -->
+    @if (showGradePanel()) {
+      <div class="modal-backdrop" (click)="cancelGrade()">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <h2 class="modal-title"><i class="bi bi-star-fill"></i> Calificar objetivo</h2>
+          <p class="modal-subtitle">{{ obj.title }}</p>
+
+          <div class="form-field">
+            <label>Calificación (0 - 20)</label>
+            <input type="number"
+                   class="form-input"
+                   min="0" max="20" step="0.1"
+                   [ngModel]="gradeValue()"
+                   (ngModelChange)="gradeValue.set($event ? +$event : null)" />
+          </div>
+
+          <div class="form-field">
+            <label>Estado (opcional)</label>
+            <select class="form-input"
+                    [ngModel]="gradeStatus()"
+                    (ngModelChange)="gradeStatus.set($event)">
+              <option value="">— Pasar a COMPLETADO —</option>
+              <option value="COMPLETADO">Completado</option>
+              <option value="EN_REVISION">En revisión</option>
+              <option value="EN_PROCESO">En proceso</option>
+              <option value="CANCELADO">Cancelado</option>
+            </select>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-secondary-modern" (click)="cancelGrade()">Cancelar</button>
+            <button class="btn-primary-modern" [disabled]="grading()" (click)="submitGrade()">
+              @if (grading()) {
+                <span class="spinner-xs"></span> Guardando...
+              } @else {
+                <i class="bi bi-check2"></i> Guardar
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

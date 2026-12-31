@@ -1,0 +1,28 @@
+<!-- Backdrop solo móvil -->
+<div class="sidebar-backdrop" [class.show]="mobileOpen" (click)="closeMobile.emit()"></div>
+
+<aside class="sidebar" [class.collapsed]="collapsed" [class.mobile-open]="mobileOpen">
+  <div class="sidebar-logo">
+    <div class="logo-circle">SGP</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    @for (item of navItems; track item.route) {
+      <a class="nav-item"
+         [routerLink]="item.route"
+         routerLinkActive="active"
+         (click)="onNavigate()"
+         [title]="item.label">
+        <i class="bi" [ngClass]="item.icon"></i>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="nav-item logout" type="button" (click)="logout()" title="Salir">
+      <i class="bi bi-box-arrow-right"></i>
+      <span class="nav-label">SALIR</span>
+    </button>
+  </div>
+</aside>

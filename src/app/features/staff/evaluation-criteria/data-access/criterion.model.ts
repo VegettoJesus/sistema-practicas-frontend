@@ -1,3 +1,4 @@
+export type AutoFillSource = 'OBJECTIVES' | 'ATTENDANCE';
 export interface Criterion {
   id: string;
   name: string;
@@ -9,6 +10,7 @@ export interface Criterion {
   parentName?: string;
   active: boolean;
   createdAt?: string;
+  autoFillSource?: AutoFillSource | null;
 }
 
 export type CriterionPayload = {
@@ -18,6 +20,7 @@ export type CriterionPayload = {
   areaId: string | null;
   parentId?: string | null;
   active?: boolean;
+  autoFillSource?: AutoFillSource | null;
 };
 
 export interface CriterionDTO {
@@ -31,4 +34,5 @@ export interface CriterionDTO {
   parentNombre?: string;
   activo: boolean;
   createdAt?: string;
+  autoFillSource?: string | null;
 }

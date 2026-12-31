@@ -108,11 +108,21 @@
                     @if (canModify()) {
                       <div class="score-input-group">
                         <input type="number"
-                               [value]="getScore(c.id) ?? ''"
-                               (input)="onScoreChange(c.id, $event)"
-                               max="20" min="0" step="0.01"
-                               class="score-input"
-                               [class.filled]="getScore(c.id) !== null" />
+                              [value]="getScore(c.id) ?? ''"
+                              (input)="onScoreChange(c.id, $event)"
+                              max="20" min="0" step="0.01"
+                              class="score-input"
+                              [class.filled]="getScore(c.id) !== null" />
+
+                        @if (c.autoFillSource) {
+                          <button type="button"
+                                  class="btn-auto-fill"
+                                  (click)="openAutoFill(c)"
+                                  [title]="'Auto-calcular desde ' + (c.autoFillSource === 'OBJECTIVES' ? 'objetivos' : 'asistencias')">
+                            <i class="bi bi-stars"></i>
+                          </button>
+                        }
+
                         <span class="score-max">/ 20</span>
                       </div>
                     } @else {
@@ -194,5 +204,14 @@
         </div>
       </div>
     }
+  }
+  @if (autoFillCriterion(); as c) {
+    <app-auto-fill-modal
+      [criterion]="c"
+      [practitionerId]="evaluation()!.practitionerId"
+      [defaultDesde]="evaluation()?.periodActive ? (evaluation()?.evaluationDate ? null : null) : null"
+      [defaultHasta]="null"
+      (applied)="onAutoFillApply($event)"
+      (cancelled)="cancelAutoFill()" />
   }
 </div>

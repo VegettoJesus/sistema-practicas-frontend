@@ -9,19 +9,25 @@ export function toScheduleModel(dto: ScheduleDTO): Schedule {
     startTime: dto.horaInicio,
     endTime: dto.horaFin,
     validFrom: dto.vigenteDesde,
-    validUntil: dto.vigenteHasta ?? undefined,
+    validUntil: dto.vigenteHasta && dto.vigenteHasta.trim() !== ''
+      ? dto.vigenteHasta
+      : undefined,
     active: dto.activo
   };
 }
 
 export function toScheduleDTO(payload: SchedulePayload): Omit<ScheduleDTO, 'id' | 'practicanteNombre'> {
+  const cleanUntil = payload.validUntil && payload.validUntil.trim() !== ''
+    ? payload.validUntil.trim()
+    : null;
+
   return {
     practicanteId: payload.practitionerId,
     diaSemana: payload.dayOfWeek,
     horaInicio: payload.startTime,
     horaFin: payload.endTime,
     vigenteDesde: payload.validFrom,
-    vigenteHasta: payload.validUntil ?? null,
+    vigenteHasta: cleanUntil,   
     activo: payload.active ?? true
   };
 }

@@ -6,7 +6,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { CriteriaApiService } from '../../data-access/criteria-api.service';
 import { CriteriaStore } from '../../data-access/criteria-store.service';
-import { Criterion, CriterionPayload } from '../../data-access/criterion.model';
+import { AutoFillSource, Criterion, CriterionPayload } from '../../data-access/criterion.model';
 import { AreasApiService, Area } from '@staff/areas';
 import { formatWeight } from '@shared/util';
 
@@ -42,6 +42,7 @@ export class CriterionFormComponent implements OnInit {
     weight: [null as number | null, [Validators.min(0.01), Validators.max(100)]],
     areaId: [null as string | null],
     parentId: [null as string | null],
+    autoFillSource: [null as AutoFillSource | null],   
     active: [true]
   });
 
@@ -98,7 +99,8 @@ export class CriterionFormComponent implements OnInit {
           weight: criterion.weight,
           areaId: criterion.areaId,
           parentId: criterion.parentId ?? null,
-          active: criterion.active
+          active: criterion.active,
+          autoFillSource: criterion.autoFillSource ?? null
         });
       }
 
@@ -160,6 +162,7 @@ export class CriterionFormComponent implements OnInit {
       weight: weight,
       areaId: raw.areaId,
       parentId: raw.parentId,
+      autoFillSource: raw.autoFillSource ?? null,  
       active: raw.active ?? true
     };
 

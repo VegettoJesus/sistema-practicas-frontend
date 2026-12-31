@@ -1,0 +1,126 @@
+<div class="objectives-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Mis Objetivos</h1>
+      <p class="page-subtitle">
+        Seguimiento de tus tareas asignadas
+        <span class="badge-count">{{ store.objectives().length }}</span>
+      </p>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-mini">
+      <div class="stat-icon blue"><i class="bi bi-flag"></i></div>
+      <div>
+        <div class="stat-value">{{ store.stats().total }}</div>
+        <div class="stat-label">Total</div>
+      </div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-icon amber"><i class="bi bi-arrow-repeat"></i></div>
+      <div>
+        <div class="stat-value">{{ store.stats().inProgress }}</div>
+        <div class="stat-label">En progreso</div>
+      </div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-icon purple"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="stat-value">{{ store.stats().inReview }}</div>
+        <div class="stat-label">En revisión</div>
+      </div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-icon green"><i class="bi bi-check-circle-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ store.stats().completed }}</div>
+        <div class="stat-label">Completados</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" placeholder="Buscar por título o descripción..."
+             [value]="store.search()" (input)="onSearch($event)" />
+    </div>
+    <select class="filter-select"
+            [value]="store.statusFilter()"
+            (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="INICIADO">Iniciados</option>
+      <option value="EN_PROCESO">En proceso</option>
+      <option value="EN_REVISION">En revisión</option>
+      <option value="COMPLETADO">Completados</option>
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-cards">
+      @for (i of [1,2,3]; track i) {
+        <div class="skeleton-card">
+          <div class="sk-line w-40"></div>
+          <div class="sk-line w-80"></div>
+          <div class="sk-bar"></div>
+        </div>
+      }
+    </div>
+  } @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary" (click)="store.reload()">Reintentar</button>
+    </div>
+  } @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-flag"></i>
+      <h3>No tienes objetivos asignados</h3>
+      <p>Cuando tu supervisor te asigne un objetivo, aparecerá aquí.</p>
+    </div>
+  } @else {
+    <div class="cards-grid">
+      @for (o of store.filtered(); track o.id) {
+        <a class="objective-card" [routerLink]="['/practitioner/objectives', o.id]">
+
+          <div class="card-head">
+            <app-objective-status-pill [status]="o.status" />
+            @if (o.grade != null) {
+              <span class="grade-badge" [class.high]="o.grade >= 14" [class.low]="o.grade < 11">
+                ⭐ {{ o.grade | number:'1.0-1' }}
+              </span>
+            }
+          </div>
+
+          <h3 class="card-title">{{ o.title }}</h3>
+          @if (o.description) {
+            <p class="card-desc">{{ truncate(o.description) }}</p>
+          }
+
+          <div class="card-progress">
+            <div class="progress-head">
+              <span>{{ o.completedChecklist }} / {{ o.totalChecklist }} ítems</span>
+              <strong>{{ o.progressPercent }}%</strong>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="o.progressPercent"></div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <span class="due" [class]="urgencyClass(o)">
+              <i class="bi bi-calendar-x"></i> {{ daysLeft(o) }}
+            </span>
+            <span class="open-link">
+              Ver detalle <i class="bi bi-arrow-right"></i>
+            </span>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</div>

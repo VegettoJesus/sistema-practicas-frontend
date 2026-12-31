@@ -46,7 +46,6 @@ $shadow-lg: 0 12px 32px -8px rgba(15, 23, 42, 0.1);
   }
 }
 
-/* ============ BOTONES ============ */
 .btn-primary-modern {
   display: inline-flex;
   align-items: center;
@@ -86,7 +85,6 @@ $shadow-lg: 0 12px 32px -8px rgba(15, 23, 42, 0.1);
   &:hover { background: #f8fafc; }
 }
 
-/* ============ FILTROS ============ */
 .filters-bar {
   display: flex;
   gap: 12px;
@@ -193,7 +191,6 @@ $shadow-lg: 0 12px 32px -8px rgba(15, 23, 42, 0.1);
   }
 }
 
-/* ============ CELDA USUARIO ============ */
 .user-cell {
   display: flex;
   align-items: center;

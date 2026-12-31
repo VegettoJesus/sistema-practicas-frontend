@@ -62,7 +62,8 @@ export class SchedulePageComponent implements OnInit {
     startTime: ['08:00', Validators.required],
     endTime: ['17:00', Validators.required],
     validFrom: ['', Validators.required],
-    validUntil: [null as string | null],
+    noEndDate: [true],                 
+    validUntil: [{ value: null as string | null, disabled: true }],
     active: [true]
   });
 
@@ -90,6 +91,16 @@ export class SchedulePageComponent implements OnInit {
       return;
     }
     this.store.loadPractitioner();
+
+    this.scheduleForm.get('noEndDate')!.valueChanges.subscribe(sinFin => {
+      const validUntilCtrl = this.scheduleForm.get('validUntil')!;
+      if (sinFin) {
+        validUntilCtrl.setValue(null);
+        validUntilCtrl.disable();
+      } else {
+        validUntilCtrl.enable();
+      }
+    });
   }
 
   switchTab(tab: Tab): void { this.activeTab.set(tab); }
@@ -98,14 +109,18 @@ export class SchedulePageComponent implements OnInit {
     this.errorMessage.set(null);
     if (schedule) {
       this.editingScheduleId.set(schedule.id);
+      const hasEnd = !!schedule.validUntil;
       this.scheduleForm.patchValue({
         dayOfWeek: schedule.dayOfWeek,
         startTime: toInputTime(schedule.startTime),
         endTime: toInputTime(schedule.endTime),
         validFrom: schedule.validFrom,
-        validUntil: schedule.validUntil ?? null,
+        noEndDate: !hasEnd,                      
+        validUntil: hasEnd ? schedule.validUntil! : null,
         active: schedule.active
       });
+      const ctrl = this.scheduleForm.get('validUntil')!;
+      hasEnd ? ctrl.enable() : ctrl.disable();
     } else {
       this.editingScheduleId.set(null);
       this.scheduleForm.reset({
@@ -113,9 +128,11 @@ export class SchedulePageComponent implements OnInit {
         startTime: '08:00',
         endTime: '17:00',
         validFrom: new Date().toISOString().substring(0, 10),
+        noEndDate: true,
         validUntil: null,
         active: true
       });
+      this.scheduleForm.get('validUntil')!.disable();
     }
     this.showScheduleModal.set(true);
   }
@@ -147,12 +164,12 @@ export class SchedulePageComponent implements OnInit {
     this.errorMessage.set(null);
 
     const payload: SchedulePayload = {
-      practitionerId: this.store.practitionerId,   
+      practitionerId: this.store.practitionerId,
       dayOfWeek: raw.dayOfWeek!,
       startTime: toApiTime(raw.startTime!),
       endTime: toApiTime(raw.endTime!),
       validFrom: raw.validFrom!,
-      validUntil: raw.validUntil || null,
+      validUntil: raw.noEndDate ? null : (raw.validUntil || null),   
       active: raw.active ?? true
     };
 

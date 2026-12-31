@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '@env';
-import { LoginRequest, LoginResponse } from '../models/auth.model';
+import { LoginRequest, LoginPracticanteRequest, LoginResponse } from '../models/auth.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -17,7 +17,7 @@ export class AuthService {
     return res;
   }
 
-  async loginPracticante(credentials: LoginRequest): Promise<LoginResponse> {
+  async loginPracticante(credentials: LoginPracticanteRequest): Promise<LoginResponse> {
     const res = await firstValueFrom(
       this.http.post<LoginResponse>(`${this.apiUrl}/login-practicante`, credentials)
     );
@@ -61,5 +61,21 @@ export class AuthService {
     } catch {
       return [];
     }
+  }
+
+  getEmail(): string {
+    return localStorage.getItem('email') ?? '';
+  }
+
+  getNombre(): string {
+    const email = this.getEmail();
+    if (!email) return 'Practicante';
+    const local = email.split('@')[0];
+    return local
+      .replace(/[._-]/g, ' ')
+      .split(' ')
+      .filter(Boolean)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
   }
 }

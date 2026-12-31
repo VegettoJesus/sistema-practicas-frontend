@@ -1,4 +1,4 @@
-import { Criterion, CriterionDTO, CriterionPayload } from '../data-access/criterion.model';
+import { AutoFillSource, Criterion, CriterionDTO, CriterionPayload } from '../data-access/criterion.model';
 
 export function toCriterionModel(dto: CriterionDTO): Criterion {
   return {
@@ -11,7 +11,8 @@ export function toCriterionModel(dto: CriterionDTO): Criterion {
     parentId: dto.parentId,
     parentName: dto.parentNombre,
     active: dto.activo,
-    createdAt: dto.createdAt
+    createdAt: dto.createdAt,
+    autoFillSource: (dto.autoFillSource as AutoFillSource) ?? null
   };
 }
 
@@ -22,6 +23,7 @@ export function toCriterionDTO(model: CriterionPayload): any {
     peso: model.weight ?? null,
     areaId: model.areaId,
     parentId: model.parentId ?? null,
-    activo: model.active ?? true
+    activo: model.active ?? true,
+    autoFillSource: model.autoFillSource ?? null
   };
 }

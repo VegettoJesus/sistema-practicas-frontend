@@ -1,0 +1,16 @@
+<div class="app-shell">
+  <app-practitioner-sidebar
+    [collapsed]="sidebarCollapsed"
+    [mobileOpen]="mobileSidebarOpen"
+    (closeMobile)="closeMobileSidebar()" />
+
+  <div class="main-wrapper" [class.collapsed]="sidebarCollapsed">
+    <app-practitioner-navbar
+      [collapsed]="sidebarCollapsed"
+      (toggleSidebar)="onToggleSidebar()" />
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

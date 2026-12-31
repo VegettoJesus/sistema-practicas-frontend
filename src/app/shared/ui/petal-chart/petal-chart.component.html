@@ -1,0 +1,55 @@
+<div class="petal-chart">
+  @if (!petals.length) {
+    <div class="petal-empty">
+      <i class="bi bi-flower1"></i>
+      <p>Sin criterios evaluados aún.</p>
+    </div>
+  } @else {
+    <div class="flower-wrap">
+      <svg viewBox="0 0 240 240" class="flower-svg" role="img" aria-label="Gráfico de desempeño">
+        @for (g of geometry(); track g.item.id ?? g.item.label) {
+          <g class="petal-group">
+            <path [attr.d]="g.bgPath" class="petal-bg" />
+            @if (g.fgPath) {
+              <path [attr.d]="g.fgPath"
+                    class="petal-fg"
+                    [attr.fill]="g.color"
+                    [attr.stroke]="g.color" />
+            }
+            <title>{{ g.item.label }}: {{ formatValue(g.item.value) }}/{{ g.item.max ?? maxValue }}</title>
+          </g>
+        }
+
+        <circle [attr.cx]="120" [attr.cy]="120" r="44" class="center-circle" />
+        <circle [attr.cx]="120" [attr.cy]="120" r="44" class="center-ring" />
+
+        <text x="120" y="116" text-anchor="middle" class="center-value">
+          {{ centerDisplay }}
+        </text>
+        <text x="120" y="134" text-anchor="middle" class="center-label">
+          {{ centerLabel }}
+        </text>
+        @if (unit) {
+          <text x="120" y="150" text-anchor="middle" class="center-unit">{{ unit }}</text>
+        }
+      </svg>
+    </div>
+
+    @if (showLegend) {
+      <div class="petal-legend">
+        @for (g of geometry(); track g.item.id ?? g.item.label) {
+          <div class="legend-row">
+            <span class="legend-dot" [style.background]="g.color"></span>
+            <div class="legend-text">
+              <span class="legend-label">{{ g.item.label }}</span>
+              @if (g.item.sublabel) {
+                <span class="legend-sub">{{ g.item.sublabel }}</span>
+              }
+            </div>
+            <span class="legend-value">{{ formatValue(g.item.value) }}</span>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

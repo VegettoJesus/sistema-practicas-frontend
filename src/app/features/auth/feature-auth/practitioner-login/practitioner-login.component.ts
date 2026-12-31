@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '@core/services/auth.service';
 import { ConfirmDialogService } from '@shared/data-access';
-import { buildCredentials } from '../../util/auth-credentials.util';
 
 @Component({
   selector: 'app-practitioner-login',
@@ -23,7 +22,12 @@ export class PractitionerLoginComponent {
   loading = signal(false);
 
   loginForm = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
+    codigoAlumno: ['', [
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(20),
+      Validators.pattern(/^[A-Za-z0-9]+$/)
+    ]],
     password: ['', Validators.required]
   });
 
@@ -34,7 +38,8 @@ export class PractitionerLoginComponent {
     }
 
     const raw = this.loginForm.getRawValue();
-    const credentials = buildCredentials(raw.email ?? '', raw.password ?? '');
+    const codigo = (raw.codigoAlumno ?? '').trim().toUpperCase();
+    const credentials = { codigoAlumno: codigo, password: raw.password ?? '' };
 
     this.loading.set(true);
     try {
@@ -44,7 +49,7 @@ export class PractitionerLoginComponent {
       console.error(err);
       this.confirmDialog.confirm({
         title: 'No se pudo iniciar sesión',
-        message: 'Credenciales incorrectas o no es un usuario practicante.',
+        message: 'Código de alumno o contraseña incorrectos.',
         confirmText: 'Entendido',
         cancelText: '',
         variant: 'warning'

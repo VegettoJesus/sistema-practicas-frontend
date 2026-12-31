@@ -47,6 +47,12 @@ export class SidebarComponent {
       route: '/staff/dashboard'
     },
     {
+      label: 'Objetivos',
+      icon: 'bi-flag',
+      route: '/staff/objectives',
+      roles: ['ROLE_ADMIN', 'ROLE_RRHH', 'ROLE_SUPERVISOR']
+    },
+    {
       id: 'practitioners',
       label: 'Practicantes',
       icon: 'bi-people',

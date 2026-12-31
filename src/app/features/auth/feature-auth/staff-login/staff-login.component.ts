@@ -45,7 +45,7 @@ export class StaffLoginComponent {
       console.error(err);
       this.confirmDialog.confirm({
         title: 'No se pudo iniciar sesión',
-        message: 'Las credenciales son incorrectas o tu cuenta no tiene permisos de Staff.',
+        message: 'Las credenciales son incorrectas o tu cuenta no tiene permisos en la plataforma.',
         confirmText: 'Entendido',
         cancelText: '',
         variant: 'warning'

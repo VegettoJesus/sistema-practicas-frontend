@@ -1,0 +1,131 @@
+.petal-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.flower-wrap {
+  width: 100%;
+  max-width: 260px;
+}
+
+.flower-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.petal-bg {
+  fill: rgba(148, 163, 184, 0.18);
+  stroke: rgba(148, 163, 184, 0.25);
+  stroke-width: 1;
+}
+
+.petal-fg {
+  transition: opacity .2s ease;
+  opacity: .92;
+  stroke-width: 1.5;
+}
+
+.petal-group:hover .petal-fg {
+  opacity: 1;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.2));
+}
+
+.center-circle {
+  fill: #ffffff;
+  filter: drop-shadow(0 4px 10px rgba(15,23,42,.12));
+}
+
+.center-ring {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 2;
+}
+
+.center-value {
+  font-size: 22px;
+  font-weight: 800;
+  fill: #111827;
+}
+
+.center-label {
+  font-size: 10px;
+  font-weight: 600;
+  fill: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.center-unit {
+  font-size: 9px;
+  fill: #9ca3af;
+}
+
+.petal-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: .5rem .75rem;
+  width: 100%;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .4rem .55rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid rgba(15,23,42,.05);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legend-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.legend-label {
+  font-size: .74rem;
+  font-weight: 600;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-sub {
+  font-size: .64rem;
+  color: #6b7280;
+}
+
+.legend-value {
+  font-size: .78rem;
+  font-weight: 800;
+  color: #1e3a8a;
+  font-variant-numeric: tabular-nums;
+}
+
+.petal-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #6b7280;
+  i { font-size: 2rem; color: #cbd5e1; display: block; margin-bottom: .5rem; }
+  p { margin: 0; font-size: .85rem; }
+}
+
+@media (max-width: 576px) {
+  .flower-wrap { max-width: 210px; }
+  .petal-legend { grid-template-columns: 1fr; }
+}

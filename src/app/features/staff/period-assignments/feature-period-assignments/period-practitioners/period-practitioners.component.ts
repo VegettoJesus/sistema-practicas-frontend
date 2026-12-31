@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, Router, ActivatedRoute } from '@angular/router';
+import { RouterLink} from '@angular/router';
 
 import { PeriodAssignmentsStore } from '../../data-access/period-assignments-store.service';
 import { PractitionerPeriod } from '../../data-access/practitioner-period.model';
@@ -20,21 +20,10 @@ import { Practitioner } from '@staff/practitioners';
   styleUrl: './period-practitioners.component.scss'
 })
 export class PeriodPractitionersComponent {
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
   private confirmDialog = inject(ConfirmDialogService);
   protected readonly store = inject(PeriodAssignmentsStore);
-
   saving = signal(false);
   errorMessage = signal<string | null>(null);
-
-  private readonly hasPeriodId = !!this.route.snapshot.paramMap.get('id');
-
-  constructor() {
-    if (!this.hasPeriodId) {
-      this.router.navigate(['/staff/periods']);
-    }
-  }
 
   onSelectPractitioner(e: Event): void {
     this.store.setSelectedPractitioner((e.target as HTMLSelectElement).value);
@@ -50,7 +39,6 @@ export class PeriodPractitionersComponent {
     try {
       await this.store.assign(pid);
     } catch (err: any) {
-      console.error(err);
       this.errorMessage.set(err?.error?.message || 'No se pudo asignar.');
     } finally {
       this.saving.set(false);

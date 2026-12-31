@@ -231,8 +231,14 @@
             </div>
             <div class="form-field">
               <label>Vigente hasta</label>
+              <div class="checkbox-label" style="margin-bottom: 6px;">
+                <input type="checkbox" formControlName="noEndDate" id="schedule-no-end" />
+                <label for="schedule-no-end">Sin fecha de fin (vigencia abierta)</label>
+              </div>
               <input type="date" formControlName="validUntil" class="form-input" />
-              <small class="hint-text">Dejar vacío = sin fecha de fin</small>
+              <small class="hint-text">
+                Si marcas la casilla, el horario queda vigente indefinidamente.
+              </small>
             </div>
           </div>
           @if (errorMessage()) {

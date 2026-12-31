@@ -15,7 +15,8 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
-      if (err.status === 401) {
+      const isAuthRequest = req.url.includes('/auth/');
+      if (err.status === 401 && !isAuthRequest) {
         authService.logout();
         router.navigate(['/auth/login']);
       }

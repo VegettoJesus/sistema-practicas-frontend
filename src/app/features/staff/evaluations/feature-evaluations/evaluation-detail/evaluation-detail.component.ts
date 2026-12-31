@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, linkedSignal, signal } from '@angu
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AutoFillModalComponent } from '../../ui/auto-fill-modal/auto-fill-modal.component';
 import { firstValueFrom } from 'rxjs';
 
 import { EvaluationsApiService } from '../../data-access/evaluations-api.service';
@@ -38,7 +39,8 @@ interface CriterionGroup {
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
-    EvaluationStatusPillComponent
+    EvaluationStatusPillComponent,
+    AutoFillModalComponent
   ],
   templateUrl: './evaluation-detail.component.html',
   styleUrl: './evaluation-detail.component.scss'
@@ -60,6 +62,7 @@ export class EvaluationDetailComponent implements OnInit {
   practitioner = signal<Practitioner | null>(null);
   existingNotes = signal<Note[]>([]);
   allCriteria = signal<Criterion[]>([]);
+  autoFillCriterion = signal<Criterion | null>(null);
 
   criteria = computed(() =>
     this.allCriteria().filter(c => c.weight != null)
@@ -186,6 +189,25 @@ export class EvaluationDetailComponent implements OnInit {
 
   getScore(criterionId: string): number | null {
     return this.scoresDraft().get(criterionId) ?? null;
+  }
+
+  openAutoFill(c: Criterion): void {
+    this.autoFillCriterion.set(c);
+  }
+
+  onAutoFillApply(score: number): void {
+    const c = this.autoFillCriterion();
+    if (!c) return;
+    this.scoresDraft.update(draft => {
+      const next = new Map(draft);
+      next.set(c.id, score);
+      return next;
+    });
+    this.autoFillCriterion.set(null);
+  }
+
+  cancelAutoFill(): void {
+    this.autoFillCriterion.set(null);
   }
 
   async saveAll(): Promise<void> {

@@ -244,7 +244,6 @@ $shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06);
   &.status-gray    { background: rgba(100, 116, 139, 0.12); color: #64748b; }
 }
 
-/* ============ ACCIONES ============ */
 .detail-actions {
   display: flex;
   justify-content: space-between;
@@ -384,6 +383,25 @@ $shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06);
   background: rgba(100, 116, 139, 0.08);
   color: #64748b;
   border: 1px solid rgba(100, 116, 139, 0.2);
+}
+
+.btn-auto-fill {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(245,158,11,0.3);
+  background: rgba(245,158,11,0.08);
+  color: #f59e0b;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+
+  &:hover {
+    background: rgba(245,158,11,0.15);
+    border-color: #f59e0b;
+    transform: scale(1.05);
+  }
 }
 
 @media (max-width: 640px) {

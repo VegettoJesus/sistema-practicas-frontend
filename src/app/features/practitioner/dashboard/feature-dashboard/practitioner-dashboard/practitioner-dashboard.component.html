@@ -1,0 +1,284 @@
+<div class="dashboard-grid">
+
+  <!-- ============ COLUMNA IZQUIERDA ============ -->
+  <div class="col-left">
+
+    <!-- Welcome -->
+    <section class="welcome-card">
+
+      <div class="welcome-info">
+
+        <!-- Saludo -->
+        <header class="welcome-head">
+          <div class="head-text">
+            <h2>¡Bienvenido, <span class="name">{{ nombre() }}</span>!</h2>
+            <p class="welcome-sub">
+              Aquí encontrarás toda la información sobre tus prácticas y desempeño.
+            </p>
+          </div>
+        </header>
+
+        <!-- Chips de perfil -->
+        <div class="welcome-tags">
+          @if (area() !== '—') {
+            <span class="tag">
+              <i class="bi bi-diagram-3-fill"></i>
+              <span>{{ area() }}</span>
+            </span>
+          }
+          @if (carrera() !== '—') {
+            <span class="tag">
+              <i class="bi bi-mortarboard-fill"></i>
+              <span>{{ carrera() }}</span>
+            </span>
+          }
+          @if (tipoPractica() !== '—') {
+            <span class="tag tag-accent">
+              <i class="bi bi-briefcase-fill"></i>
+              <span>{{ tipoPractica() }}</span>
+            </span>
+          }
+        </div>
+
+        <!-- Período + Horario -->
+        <div class="practica-info">
+          <div class="info-chip">
+            <i class="bi bi-calendar-range-fill"></i>
+            <div class="info-chip-text">
+              <span class="info-label">Período de prácticas</span>
+              <span class="info-value">
+                {{ fechaInicio() }} <em>→</em> {{ fechaFin() }}
+              </span>
+            </div>
+          </div>
+
+          <div class="info-chip" [class.info-chip-exception]="excepcionHoy()?.activo">
+            <i class="bi"
+              [ngClass]="excepcionHoy()?.activo ? 'bi-exclamation-diamond-fill' : 'bi-clock-fill'"></i>
+            <div class="info-chip-text">
+              <span class="info-label">Horario de hoy</span>
+              <span class="info-value">{{ horarioHoyTexto() }}</span>
+            </div>
+
+            @if (excepcionBloqueaAsistencia()) {
+              <div class="exception-notice">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>Hoy tu horario corresponde a <strong>{{ horarioHoyTexto() }}</strong>. No es necesario marcar asistencia.</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Asistencia + Acción (en una sola fila) -->
+        <div class="attendance-bar">
+          <div class="time-boxes">
+            <div class="time-box">
+              <i class="bi bi-box-arrow-in-right"></i>
+              <span class="time-label">Ingreso</span>
+              <span class="time-box-value">{{ asistenciaHoy()?.horaEntrada || '--:--' }}</span>
+            </div>
+            <div class="time-box time-box-out">
+              <i class="bi bi-box-arrow-right"></i>
+              <span class="time-label">Salida</span>
+              <span class="time-box-value">{{ asistenciaHoy()?.horaSalida || '--:--' }}</span>
+            </div>
+          </div>
+
+          <div class="attendance-actions">
+            @if (puedeMarcarEntrada()) {
+              <button class="btn-marcar btn-entrada" (click)="marcar()" [disabled]="marcando()">
+                <i class="bi bi-box-arrow-in-right"></i>
+                Marcar Entrada
+              </button>
+            }
+            @if (puedeMarcarSalida()) {
+              <button class="btn-marcar btn-salida" (click)="marcar()" [disabled]="marcando()">
+                <i class="bi bi-box-arrow-right"></i>
+                Marcar Salida
+              </button>
+            }
+            @if (jornadaCompletada()) {
+              <span class="completed-badge">
+                <i class="bi bi-check-circle-fill"></i>
+                Jornada completada
+              </span>
+            }
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Estado del perfil -->
+    <section class="card estado-card">
+      <h3 class="card-title">ESTADO DEL PERFIL</h3>
+
+      <div class="stats-grid">
+
+        <!-- Card 1: Total horas realizadas -->
+        <div class="stat-item">
+          <div class="stat-head">
+            <i class="bi bi-clock"></i>
+            <span>Total horas realizadas</span>
+          </div>
+          <app-circle-progress
+            [value]="totalHoras()"
+            unit="Horas"
+            [percent]="percentHoras()"
+            color="#10b981" />
+          <span class="stat-sub">
+            de {{ horasObjetivo() | number:'1.0-0' }} h
+          </span>
+        </div>
+
+        <!-- Card 2: Días restantes -->
+        <div class="stat-item">
+          <div class="stat-head">
+            <i class="bi bi-calendar-check"></i>
+            <span>Días restantes de práctica</span>
+          </div>
+          <app-circle-progress
+            [value]="diasRestantes()"
+            unit="Días"
+            [percent]="percentDias()"
+            color="#10b981" />
+          <span class="stat-sub">
+            de {{ diasPeriodo() }} días
+          </span>
+        </div>
+
+        <!-- Card 3: Faltas injustificadas -->
+        <div class="stat-item">
+          <div class="stat-head">
+            <i class="bi bi-exclamation-circle"></i>
+            <span>Faltas injustificadas</span>
+          </div>
+          <app-circle-progress
+            [value]="faltas()"
+            unit="Días"
+            [percent]="percentFaltas()"
+            color="#ef4444" />
+        </div>
+
+        <!-- Card 4: Horas pendientes -->
+        <div class="stat-item">
+          <div class="stat-head">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>Horas pendientes de recuperación</span>
+          </div>
+          <app-circle-progress
+            [value]="horasPendientes()"
+            unit="Horas"
+            [percent]="percentPendientes()"
+            color="#ef4444" />
+          @if (horasPendientes() === 0) {
+            <span class="stat-sub">¡Al día!</span>
+          }
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ COLUMNA DERECHA ============ -->
+  <div class="col-right">
+
+    <!-- Estadísticas de desempeño -->
+    <section class="card desempeno-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Estadísticas de desempeño</h3>
+          <span class="card-subtitle">{{ periodoActualTexto() }}</span>
+        </div>
+        <button class="link-btn" type="button" (click)="verEstadisticas()">
+          Ver más <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      <app-petal-chart
+        [petals]="petals()"
+        [centerValue]="promedioActual()"
+        centerLabel="Promedio"
+        [maxValue]="20"
+        [showLegend]="true" />
+    </section>
+
+    <!-- Recordatorio semanal -->
+    <section class="card recordatorio-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Recordatorio Semanal</h3>
+          <span class="card-subtitle">{{ recordatorioResumen() }}</span>
+        </div>
+        <button class="link-btn" type="button" (click)="abrirRecordatorios()">
+          Ver más <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      @if (recordatorios().length === 0) {
+        <div class="reminder-empty">
+          <i class="bi bi-check-circle-fill"></i>
+          <p>Sin eventos esta semana</p>
+          <span>No tienes objetivos pendientes ni vencimientos próximos.</span>
+        </div>
+      } @else {
+        <ul class="reminder-list">
+          @for (r of recordatorios(); track r.id) {
+            <li class="reminder-item" [ngClass]="'reminder-' + r.severity"
+                (click)="onRecordatorioClick(r)">
+              <div class="reminder-icon">
+                <i class="bi" [ngClass]="r.icon"></i>
+              </div>
+              <div class="reminder-body">
+                <span class="reminder-title">{{ r.titulo }}</span>
+                <span class="reminder-detail">{{ r.detalle }}</span>
+              </div>
+              <i class="bi bi-chevron-right reminder-chev"></i>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</div>
+@if (showRecordatoriosModal()) {
+  <div class="modal-backdrop" (click)="cerrarRecordatorios()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <h2>Recordatorios</h2>
+          <span class="modal-subtitle">{{ recordatorioResumen() }}</span>
+        </div>
+        <button class="modal-close" type="button" (click)="cerrarRecordatorios()" aria-label="Cerrar">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        @if (recordatoriosAll().length === 0) {
+          <div class="reminder-empty">
+            <i class="bi bi-check-circle-fill"></i>
+            <p>Sin eventos</p>
+            <span>No tienes pendientes ni avisos próximos.</span>
+          </div>
+        } @else {
+          <ul class="reminder-list">
+            @for (r of recordatoriosAll(); track r.id) {
+              <li class="reminder-item" [ngClass]="'reminder-' + r.severity"
+                  (click)="onRecordatorioModalClick(r)">
+                <div class="reminder-icon">
+                  <i class="bi" [ngClass]="r.icon"></i>
+                </div>
+                <div class="reminder-body">
+                  <span class="reminder-title">{{ r.titulo }}</span>
+                  <span class="reminder-detail">{{ r.detalle }}</span>
+                </div>
+                <i class="bi bi-chevron-right reminder-chev"></i>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+}

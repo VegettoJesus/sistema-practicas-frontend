@@ -1,30 +1,56 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-
+import { ActivatedRouteSnapshot } from '@angular/router';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { environment } from '@env';
 import { PractitionerPeriodApiService } from './practitioner-period-api.service';
 import { PractitionerPeriod, PractitionerPeriodDTO } from './practitioner-period.model';
 import { toPractitionerPeriodModel } from '../util/practitioner-period.mapper';
-
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map, startWith } from 'rxjs/operators';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { PeriodsApiService, Period } from '@staff/periods';
 import { PractitionersApiService, Practitioner } from '@staff/practitioners';
 
 @Injectable()
 export class PeriodAssignmentsStore {
-  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private assignmentApi = inject(PractitionerPeriodApiService);
   private periodsApi = inject(PeriodsApiService);
   private practitionersApi = inject(PractitionersApiService);
 
-  readonly periodId = this.route.snapshot.paramMap.get('id');
+  private findPeriodId(route: ActivatedRouteSnapshot): string | null {
+    const id = route.paramMap.get('id');
+    if (id) return id;
 
-  private readonly assignmentsResource = httpResource<PractitionerPeriodDTO[]>(() => {
-    if (!this.periodId) return undefined;
-    return { url: `${environment.apiUrl}/practicante-periodos/periodo/${this.periodId}` };
+    for (const child of route.children) {
+      const childId = this.findPeriodId(child);
+      if (childId) return childId;
+    }
+    return null;
+  }
+
+  readonly periodId = toSignal(
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.findPeriodId(
+        this.router.routerState.snapshot.root
+      ))
+    ),
+    { initialValue: null }
+  );
+
+  private readonly assignmentsResource =
+  httpResource<PractitionerPeriodDTO[]>(() => {
+    const id = this.periodId();
+
+    if (!id) return undefined;
+
+    return {
+      url: `${environment.apiUrl}/practicante-periodos/periodo/${id}`
+    };
   });
-
+  
   private readonly _period = signal<Period | null>(null);
   private readonly _practitioners = signal<Practitioner[]>([]);
   private readonly _selectedPractitionerId = signal<string>('');
@@ -37,6 +63,7 @@ export class PeriodAssignmentsStore {
 
   readonly assignments = computed<PractitionerPeriod[]>(() => {
     if (!this.assignmentsResource.hasValue()) return [];
+
     return this.assignmentsResource.value().map(toPractitionerPeriodModel);
   });
 
@@ -46,50 +73,77 @@ export class PeriodAssignmentsStore {
 
   readonly error = computed(() => {
     if (this._staticError()) return this._staticError();
+
     if (this.assignmentsResource.error()) {
       return this.assignmentsResource.statusCode() === 403
         ? 'No tienes permisos para ver las asignaciones.'
         : 'No se pudieron cargar las asignaciones.';
     }
+
     return null;
   });
 
   private practitionersMap = computed(() => {
     const map = new Map<string, Practitioner>();
+
     this._practitioners().forEach(p => map.set(p.id, p));
+
     return map;
   });
 
   readonly assignedPractitioners = computed(() => {
+    const assignments = this.assignments();
     const map = this.practitionersMap();
-    return this.assignments()
-      .map(a => ({ assignment: a, practitioner: map.get(a.practitionerId) }))
-      .filter(x => !!x.practitioner);
+
+    const result = assignments.map(a => {
+      const practitioner = map.get(a.practitionerId);
+
+      return {
+        assignment: a,
+        practitioner
+      };
+    });
+
+    return result.filter(x => !!x.practitioner);
   });
 
   readonly availablePractitioners = computed(() => {
-    const assignedIds = new Set(this.assignments().map(a => a.practitionerId));
-    return this._practitioners().filter(p => !assignedIds.has(p.id));
+    const assignedIds = new Set(
+      this.assignments().map(a => a.practitionerId)
+    );
+
+    return this._practitioners().filter(
+      p => !assignedIds.has(p.id)
+    );
   });
 
   constructor() {
-    this.loadStatic();
+    effect(() => {
+      const id = this.periodId();
+      if (id) {
+        this.loadStatic(id);
+      }
+    });
   }
 
-  private async loadStatic(): Promise<void> {
-    if (!this.periodId) return;
+  private async loadStatic(id: string): Promise<void> {
+    if (!id) {
+      this._staticError.set('No se encontró el ID del período.');
+      return;
+    }
+
     this._loadingStatic.set(true);
     this._staticError.set(null);
+    this._period.set(null);
+    this._practitioners.set([]);
 
     try {
-      const [period, practitioners] = await Promise.all([
-        this.periodsApi.getById(this.periodId),
-        this.practitionersApi.list()
-      ]);
+      const period = await this.periodsApi.getById(id);
+      const practitioners = await this.practitionersApi.list();
       this._period.set(period);
       this._practitioners.set(practitioners);
+
     } catch (err) {
-      console.error('Error cargando datos estáticos:', err);
       this._staticError.set('No se pudieron cargar los datos.');
     } finally {
       this._loadingStatic.set(false);
@@ -101,7 +155,14 @@ export class PeriodAssignmentsStore {
   }
 
   async assign(practitionerId: string): Promise<void> {
-    await this.assignmentApi.assign(practitionerId, this.periodId!);
+    const id = this.periodId();
+
+    if (!id) {
+      throw new Error('No se encontró el ID del período.');
+    }
+
+    await this.assignmentApi.assign(practitionerId, id);
+
     this.assignmentsResource.reload();
     this._selectedPractitionerId.set('');
   }

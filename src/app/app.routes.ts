@@ -112,13 +112,6 @@ export const routes: Routes = [
         loadChildren: () => import('@staff/attendances').then(m => m.ATTENDANCES_ROUTES)
       },
       {
-        path: 'periods/:id/practitioners',
-        canActivate: [RoleGuard],
-        data: { roles: ['ROLE_ADMIN', 'ROLE_RRHH', 'ROLE_SUPERVISOR'] },
-        loadComponent: () => import('./features/staff/period-assignments/feature-period-assignments/period-practitioners/period-practitioners.component')
-          .then(m => m.PeriodPractitionersComponent)
-      },
-      {
         path: 'evaluation-criteria',
         canActivate: [RoleGuard],
         loadChildren: () => import('@staff/criteria').then(m => m.EVALUATION_CRITERIA_ROUTES)
@@ -130,40 +123,19 @@ export const routes: Routes = [
         loadChildren: () => import('@staff/evaluations').then(m => m.EVALUATIONS_ROUTES)
       },
       {
-        path: 'holidays',
+        path: 'objectives',
         canActivate: [RoleGuard],
-        data: { roles: ['ROLE_ADMIN'] },
-        loadComponent: () => import('./features/staff/holidays/feature-holidays/holiday-list/holiday-list.component')
-          .then(m => m.HolidayListComponent)
-      },
-      {
-        path: 'holidays/new',
-        canActivate: [RoleGuard],
-        data: { roles: ['ROLE_ADMIN'] },
-        loadComponent: () => import('./features/staff/holidays/feature-holidays/holiday-form/holiday-form.component')
-          .then(m => m.HolidayFormComponent)
-      },
-      {
-        path: 'holidays/:id/edit',
-        canActivate: [RoleGuard],
-        data: { roles: ['ROLE_ADMIN'] },
-        loadComponent: () => import('./features/staff/holidays/feature-holidays/holiday-form/holiday-form.component')
-          .then(m => m.HolidayFormComponent)
+        data: { roles: ['ROLE_ADMIN', 'ROLE_RRHH', 'ROLE_SUPERVISOR'] },
+        loadChildren: () => import('@staff/objectives').then(m => m.OBJECTIVES_ROUTES)
       },
     ]
   },
 
   {
-    path: 'practitioner',
+  path: 'practitioner',
     canActivate: [RoleGuard],
     data: { roles: ['ROLE_PRACTICANTE'] },
-    children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-      { 
-        path: 'dashboard', 
-        loadComponent: () => import('./features/practitioner/dashboard/practitioner-dashboard.component').then(m => m.PractitionerDashboardComponent) 
-      }
-    ]
+    loadChildren: () => import('@practitioner/dashboard').then(m => m.PRACTITIONER_ROUTES)
   },
 
   { path: '**', redirectTo: 'auth/login' }

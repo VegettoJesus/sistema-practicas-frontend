@@ -79,6 +79,19 @@
           </div>
 
           <div class="form-field full">
+            <label>Auto-calcular desde</label>
+            <select formControlName="autoFillSource" class="form-input">
+              <option [ngValue]="null">— Manual (sin auto-fill) —</option>
+              <option [ngValue]="'OBJECTIVES'">Desde objetivos calificados</option>
+              <option [ngValue]="'ATTENDANCE'">Desde asistencias</option>
+            </select>
+            <small class="hint-text">
+              Si eliges una fuente, el evaluador verá un botón ✨ para autocalcular.
+              <strong>Solo aplica a criterios con peso</strong>.
+            </small>
+          </div>
+
+          <div class="form-field full">
             <label class="checkbox-label">
               <input type="checkbox" formControlName="active" />
               <span>Criterio activo</span>

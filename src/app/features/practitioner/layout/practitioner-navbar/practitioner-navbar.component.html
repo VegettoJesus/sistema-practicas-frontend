@@ -1,0 +1,33 @@
+<header class="navbar">
+  <div class="nav-left">
+    <button class="sidebar-toggle" type="button"
+            (click)="toggleSidebar.emit()"
+            aria-label="Alternar menú">
+      <!-- Icono distinto según estado (desktop) / hamburguesa (mobile) -->
+      <i class="bi icon-desktop"
+         [ngClass]="collapsed ? 'bi-chevron-double-right' : 'bi-chevron-double-left'"></i>
+      <i class="bi bi-list icon-mobile"></i>
+    </button>
+
+    <div class="nav-search">
+      <input type="text" placeholder="Escribe aquí...">
+      <button class="search-btn" type="button">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-right">
+    <span class="nav-date">{{ today }}</span>
+
+    <button class="nav-bell" type="button" aria-label="Notificaciones">
+      <i class="bi bi-bell"></i>
+      <span class="badge">1</span>
+    </button>
+
+    <div class="nav-user">
+      <div class="avatar"><i class="bi bi-person-fill"></i></div>
+      <span class="nav-user-name">{{ nombre }}</span>
+    </div>
+  </div>
+</header>

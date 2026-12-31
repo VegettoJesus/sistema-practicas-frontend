@@ -1,0 +1,155 @@
+<div class="objectives-page">
+
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Objetivos</h1>
+      <p class="page-subtitle">
+        Seguimiento de tareas asignadas a los practicantes
+        <span class="badge-count">{{ store.objectives().length }}</span>
+      </p>
+    </div>
+    <a routerLink="/staff/objectives/new" class="btn-primary-modern">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nuevo Objetivo</span>
+    </a>
+  </header>
+
+  <div class="filters-bar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        placeholder="Buscar por título, practicante, supervisor..."
+        [value]="store.search()"
+        (input)="onSearch($event)" />
+    </div>
+
+    <select class="filter-select"
+            [value]="store.statusFilter()"
+            (change)="onStatusChange($event)">
+      <option value="ALL">Todos los estados</option>
+      <option value="INICIADO">Iniciados</option>
+      <option value="EN_PROCESO">En proceso</option>
+      <option value="EN_REVISION">En revisión</option>
+      <option value="COMPLETADO">Completados</option>
+      <option value="CANCELADO">Cancelados</option>
+    </select>
+
+    <select class="filter-select"
+            [value]="store.practitionerFilter()"
+            (change)="onPractitionerChange($event)">
+      <option value="ALL">Todos los practicantes</option>
+      @for (p of store.practitioners(); track p.id) {
+        <option [value]="p.id">{{ p.name }}</option>
+      }
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <div class="skeleton-table">
+      @for (row of [1,2,3,4]; track row) {
+        <div class="skeleton-row">
+          <div class="sk-circle"></div>
+          <div class="sk-line w-30"></div>
+          <div class="sk-line w-20"></div>
+          <div class="sk-line w-25"></div>
+        </div>
+      }
+    </div>
+  } @else if (store.error()) {
+    <div class="empty-state">
+      <i class="bi bi-exclamation-triangle"></i>
+      <p>{{ store.error() }}</p>
+      <button class="btn-secondary-modern" (click)="store.reload()">Reintentar</button>
+    </div>
+  } @else if (store.filtered().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-flag"></i>
+      <h3>No se encontraron objetivos</h3>
+      <p>Comienza creando el primer objetivo para tus practicantes.</p>
+      <a routerLink="/staff/objectives/new" class="btn-primary-modern">
+        <i class="bi bi-plus-lg"></i> Nuevo Objetivo
+      </a>
+    </div>
+  } @else {
+    <div class="table-card">
+      <table class="objectives-table">
+        <thead>
+          <tr>
+            <th>Objetivo</th>
+            <th>Practicante</th>
+            <th>Progreso</th>
+            <th>Estado</th>
+            <th>Nota</th>
+            <th>Límite</th>
+            <th class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of paginated(); track o.id) {
+            <tr>
+              <td>
+                <div class="title-cell">
+                  <div class="avatar">{{ initials(o.practitionerName) }}</div>
+                  <div>
+                    <div class="user-name">{{ o.title }}</div>
+                    <div class="user-code">{{ truncate(o.description, 60) }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="user-name">{{ o.practitionerName || '—' }}</div>
+                <div class="user-code">Sup: {{ o.supervisorName || '—' }}</div>
+              </td>
+              <td>
+                <div class="progress-mini">
+                  <div class="progress-mini__bar">
+                    <div class="progress-mini__fill" [style.width.%]="o.progressPercent"></div>
+                  </div>
+                  <span class="progress-mini__label">
+                    {{ o.completedChecklist }}/{{ o.totalChecklist }} · {{ o.progressPercent }}%
+                  </span>
+                </div>
+              </td>
+              <td><app-objective-status-pill [status]="o.status" /></td>
+              <td>
+                @if (o.grade != null) {
+                  <span class="grade-badge" [class.grade-high]="o.grade >= 14" [class.grade-low]="o.grade < 11">
+                    {{ o.grade | number:'1.0-2' }}
+                  </span>
+                } @else {
+                  <span class="text-muted small">—</span>
+                }
+              </td>
+              <td>
+                <span class="due-cell">{{ o.dueDate ? (o.dueDate | date:'dd/MM/yyyy') : '—' }}</span>
+              </td>
+              <td class="text-end">
+                <div class="actions">
+                  <a [routerLink]="['/staff/objectives', o.id]" class="action-btn" title="Ver detalle">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a [routerLink]="['/staff/objectives', o.id, 'edit']" class="action-btn" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  @if (o.active) {
+                    <button class="action-btn danger" (click)="remove(o)" title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [totalItems]="store.filtered().length"
+      [pageSize]="store.pageSize()"
+      [currentPage]="store.currentPage()"
+      (pageChange)="onPageChange($event)">
+    </app-pagination>
+  }
+</div>

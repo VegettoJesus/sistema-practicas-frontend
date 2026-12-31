@@ -5,3 +5,5 @@ export { PaginationComponent } from './pagination/pagination.component';
 export { ProgressRowComponent } from './progress-row/progress-row.component';
 export { StatCardComponent } from './stat-card/stat-card.component';
 export type { StatAccent, TrendType } from './stat-card/stat-card.component';
+export { PetalChartComponent } from './petal-chart/petal-chart.component';
+export type { PetalItem } from './petal-chart/petal-chart.component';

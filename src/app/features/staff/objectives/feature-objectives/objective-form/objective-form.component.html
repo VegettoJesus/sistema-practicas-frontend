@@ -1,0 +1,127 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/staff/objectives" class="back-link">
+      <i class="bi bi-arrow-left"></i> Volver
+    </a>
+    <h1 class="page-title">
+      {{ isEditMode ? 'Editar Objetivo' : 'Nuevo Objetivo' }}
+    </h1>
+    <p class="page-subtitle">
+      {{ isEditMode ? 'Actualiza la información del objetivo'
+                    : 'Asigna un nuevo objetivo a un practicante' }}
+    </p>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Cargando...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+
+      <section class="form-section">
+        <div class="section-header">
+          <i class="bi bi-flag"></i>
+          <h3>Información del objetivo</h3>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field full">
+            <label>Título <span class="required">*</span></label>
+            <input type="text" formControlName="title" class="form-input"
+                   placeholder="Ej. Implementar módulo de reportes" />
+            @if (hasError('title')) {
+              <small class="error-text">El título es obligatorio (máx. 200).</small>
+            }
+          </div>
+
+          <div class="form-field full">
+            <label>Descripción</label>
+            <textarea formControlName="description" class="form-input" rows="4"
+                      placeholder="Describe el objetivo, entregables, criterios de aceptación..."></textarea>
+          </div>
+
+          <div class="form-field full">
+            <label>Practicante <span class="required">*</span></label>
+            <select formControlName="practitionerId" class="form-input">
+              <option value="" disabled>— Selecciona un practicante —</option>
+              @for (p of practitioners(); track p.id) {
+                <option [value]="p.id">{{ practitionerLabel(p) }}</option>
+              }
+            </select>
+            @if (hasError('practitionerId')) {
+              <small class="error-text">Debes asignar el objetivo a un practicante.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>Fecha de inicio</label>
+            <input type="date" formControlName="startDate" class="form-input" />
+          </div>
+
+          <div class="form-field">
+            <label>Fecha límite</label>
+            <input type="date" formControlName="dueDate" class="form-input" />
+          </div>
+        </div>
+      </section>
+
+      @if (!isEditMode) {
+        <section class="form-section">
+          <div class="section-header">
+            <i class="bi bi-list-check"></i>
+            <h3>Checklist de avance</h3>
+          </div>
+          <p class="hint-text" style="margin-bottom: 12px;">
+            El porcentaje de avance se calcula automáticamente según los ítems que el practicante marque.
+          </p>
+
+          <div formArrayName="checklist" class="checklist-editor">
+            @for (ctrl of checklist.controls; track $index) {
+              <div class="checklist-row">
+                <i class="bi bi-check2-square drag-icon"></i>
+                <input type="text"
+                       class="form-input"
+                       [formControlName]="$index"
+                       placeholder="Ej. Diseñar la interfaz de reportes" />
+                <button type="button" class="btn-icon-danger"
+                        (click)="removeChecklistItem($index)" title="Quitar">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            } @empty {
+              <div class="checklist-empty">
+                Aún no hay ítems. Agrega los pasos que el practicante debe completar.
+              </div>
+            }
+          </div>
+
+          <button type="button" class="btn-secondary-modern" (click)="addChecklistItem()">
+            <i class="bi bi-plus-lg"></i> Agregar ítem
+          </button>
+        </section>
+      }
+
+      @if (errorMessage()) {
+        <div class="alert-error">
+          <i class="bi bi-exclamation-triangle"></i>
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="form-actions">
+        <button type="button" class="btn-secondary-modern" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="btn-primary-modern"
+                [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="spinner-sm"></span> Guardando...
+          } @else {
+            <i class="bi bi-check2"></i>
+            {{ isEditMode ? 'Guardar Cambios' : 'Crear Objetivo' }}
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>
